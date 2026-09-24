@@ -1,0 +1,13 @@
+node_modules/
+dist/
+.env
+data/
+upstream/
+.pio/
+*.log
+config/mqtt.local.json
+.tools/
+.platformio/
+.pnpm-store/
+artifacts/
+tmp/

@@ -1,0 +1,10 @@
+{
+  "host": "YOUR-CLUSTER.s1.eu.hivemq.cloud",
+  "caCert": "-----BEGIN CERTIFICATE-----\nYOUR BROKER ROOT CA PEM\n-----END CERTIFICATE-----\n",
+  "kits": {
+    "KIT_01": {
+      "reader": { "username": "kit01-reader", "password": "replace-me" },
+      "device": { "username": "kit01-device", "password": "replace-me" }
+    }
+  }
+}

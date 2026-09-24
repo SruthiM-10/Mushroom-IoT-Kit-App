@@ -1,0 +1,10 @@
+node_modules
+dist
+upstream
+.tools
+.platformio
+firmware
+pnpm-lock.yaml
+data
+.env
+config/mqtt.local.json

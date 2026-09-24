@@ -1,0 +1,34 @@
+# Optional hosted deployment. Creates a PAID service and persistent disk
+# only when the account owner explicitly applies this Blueprint in Render.
+services:
+  - type: web
+    name: mushroom-fleet
+    runtime: node
+    plan: starter
+    numInstances: 1
+    buildCommand: npx --yes pnpm@11.25.0 install --frozen-lockfile && npx --yes pnpm@11.25.0 run build
+    startCommand: node server/index.js
+    healthCheckPath: /api/health
+    disk:
+      name: mushroom-data
+      mountPath: /var/data
+      sizeGB: 1
+    envVars:
+      - key: NODE_VERSION
+        value: 24.19.0
+      - key: NODE_ENV
+        value: production
+      - key: HOST
+        value: 0.0.0.0
+      - key: TRUST_PROXY_HOPS
+        value: "1"
+      - key: DATABASE_PATH
+        value: /var/data/mushroom.sqlite
+      - key: JWT_SECRET
+        generateValue: true
+      - key: ADMIN_EMAIL
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: MQTT_CONFIG_JSON
+        sync: false
