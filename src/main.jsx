@@ -82,7 +82,7 @@ function App() {
   if (loading)
     return (
       <main className="auth">
-        <p role="status">Opening your grow room…</p>
+        <p role="status">Loading dashboard…</p>
       </main>
     );
   if (!user)
@@ -110,7 +110,7 @@ function App() {
           >
             ◉{" "}
             <span>
-              {user.role === "admin" ? "Fleet overview" : "My grow room"}
+              {user.role === "admin" ? "Fleet overview" : "My kit"}
             </span>
           </button>
           {approved && (
@@ -133,7 +133,7 @@ function App() {
           <div>
             <strong>{user.name}</strong>
             <small>
-              {user.role === "admin" ? "Administrator" : "Student grower"}
+              {user.role === "admin" ? "Administrator" : "Student"}
             </small>
           </div>
           <button className="logout" onClick={logout}>
@@ -153,7 +153,7 @@ function App() {
         ) : !approved ? (
           <section className="empty panel">
             <div className="empty-icon">◷</div>
-            <h1>A little time to take root.</h1>
+            <h1>Awaiting approval</h1>
             <p>Your account is awaiting Admin approval.</p>
             <p>
               Your administrator will assign a kit. This page checks
@@ -171,8 +171,8 @@ function App() {
           <>
             <Heading
               eyebrow="YOUR CONNECTED CULTIVATION KIT"
-              title="Your grow room."
-              description="A closer look at the conditions helping your mushrooms thrive."
+              title="Kit monitoring"
+              description="View your kit’s sensor readings and status."
             />
             {user.assigned_kit_label ? (
               <Monitor
@@ -234,17 +234,7 @@ function Auth({ onLogin }) {
           <span className="brandmark">m</span> mycelium.
         </div>
         <div>
-          <p className="eyebrow">SMALL KITS. LIVING SYSTEMS.</p>
-          <h1>
-            Good things
-            <br />
-            grow together.
-          </h1>
-          <p>
-            Your mushroom cultivation lab, connected.
-            <br />
-            Observe, learn, and grow with every reading.
-          </p>
+          <h1>Optimal Mushroom Cultivation Kits</h1>
           <div className="mushroom-art" aria-hidden="true">
             <i />
             <i />
@@ -253,12 +243,11 @@ function Auth({ onLogin }) {
         </div>
       </section>
       <section className="auth-form">
-        <p className="eyebrow">WELCOME TO THE GROW ROOM</p>
-        <h2>{register ? "Start your growing journey." : "Welcome back."}</h2>
+        <h2>{register ? "Create a student account" : "Sign in"}</h2>
         <p>
           {register
             ? "Create a student account. Your administrator will assign your kit."
-            : "Sign in to care for your connected kits."}
+            : "Sign in to check on your connected kits."}
         </p>
         <Alert message={error} />
         {notice && (
@@ -397,9 +386,9 @@ function Admin() {
   return (
     <>
       <Heading
-        eyebrow="THE BIG PICTURE"
-        title="A little care. A lot of growth."
-        description="Manage your kits, welcome your growers, and keep your lab connected."
+        eyebrow="ADMINISTRATION"
+        title="Fleet overview"
+        description="Manage kits, approve students, and view sensor readings."
       >
         <button className="primary" onClick={() => setCreate(!create)}>
           + Register a kit
@@ -410,12 +399,12 @@ function Admin() {
         <div>
           <span>Registered kits</span>
           <strong>{String(kits.length).padStart(2, "0")}</strong>
-          <small>Your connected growing community</small>
+          <small>Kits registered to this platform</small>
         </div>
         <div>
-          <span>Approved growers</span>
+          <span>Approved students</span>
           <strong>{String(users.length - pending).padStart(2, "0")}</strong>
-          <small>Assigned and ready to grow</small>
+          <small>Students with approved access</small>
         </div>
         <div>
           <span>Awaiting approval</span>
@@ -423,7 +412,7 @@ function Admin() {
             {String(pending).padStart(2, "0")}
             <i className="status-dot amber" />
           </strong>
-          <small>A new journey starts with you</small>
+          <small>Student accounts awaiting review</small>
         </div>
       </div>
       {create && (
@@ -488,7 +477,7 @@ function Admin() {
       </div>
       {!kits.length ? (
         <div className="panel empty">
-          <h3>Make room for your first kit.</h3>
+          <h3>No kits registered</h3>
           <p>
             Register a label, then provision its Wi-Fi and thresholds over USB.
           </p>
@@ -518,7 +507,7 @@ function Admin() {
         <h2>
           Student access <span className="count">{users.length}</span>
         </h2>
-        <span className="muted">Approve and assign a growing space</span>
+        <span className="muted">Approve students and assign kits</span>
       </div>
       <section className="panel table-wrap">
         <table>
@@ -553,7 +542,6 @@ function Admin() {
           </tbody>
         </table>
       </section>
-      <p className="footer-note">Growing knowledge, one kit at a time.</p>
     </>
   );
 }
@@ -938,9 +926,9 @@ function Provision({ user }) {
   return (
     <>
       <Heading
-        eyebrow="FROM YOUR BROWSER TO YOUR KIT"
-        title="Let’s get growing."
-        description="Connect your ESP32 by USB, add your network, and give your kit its growing targets."
+        eyebrow="KIT SETUP"
+        title="USB provisioning"
+        description="Connect your ESP32 by USB to configure Wi-Fi and sensor thresholds."
       />
       <div className="provision-grid">
         <section className="panel">
@@ -1041,12 +1029,8 @@ function Provision({ user }) {
           </form>
         </section>
         <section className="grow-note">
-          <span className="eyebrow">A GOOD PLACE TO START</span>
-          <h2>
-            Made for
-            <br />
-            pink oysters.
-          </h2>
+          <span className="eyebrow">DEFAULT THRESHOLDS</span>
+          <h2>Pink oyster settings</h2>
           <p>
             Pink oyster mushrooms thrive with fresh air and consistent humidity.
           </p>
