@@ -143,7 +143,7 @@ function App() {
       </aside>
       <main className="content">
         <header className="topbar">
-          <span>UCM · DIGITAL TWINS LAB</span>
+          <span>MUSHROOM CULTIVATION LAB</span>
           <span className="pill">
             {user.role === "admin" ? "Admin workspace" : "Student workspace"}
           </span>
@@ -251,7 +251,6 @@ function Auth({ onLogin }) {
             <i />
           </div>
         </div>
-        <small>UCM · COSMOS DIGITAL TWINS</small>
       </section>
       <section className="auth-form">
         <p className="eyebrow">WELCOME TO THE GROW ROOM</p>
