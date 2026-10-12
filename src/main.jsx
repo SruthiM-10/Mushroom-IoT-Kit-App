@@ -49,6 +49,25 @@ function Alert({ message }) {
     </div>
   ) : null;
 }
+function Brand() {
+  return (
+    <div className="brand" style={{ gap: 10, letterSpacing: 0 }}>
+      <svg width="42" height="42" viewBox="0 0 48 48" fill="none" aria-hidden="true" style={{ flexShrink: 0 }}>
+        <rect width="48" height="48" rx="13" fill="#244f3f" />
+        <path d="M9 25C9 16.7 15.7 10 24 10s15 6.7 15 15H9Z" fill="#dce8c7" />
+        <path d="M20 25h8v11a4 4 0 0 1-8 0V25Z" fill="#f6f7f3" />
+        <path d="m20 19 3 3 6-7" stroke="#244f3f" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
+        <path d="M14 39h20" stroke="#a2b576" strokeWidth="2" strokeLinecap="round" />
+      </svg>
+      <span style={{ display: "grid", gap: 3 }}>
+        <span style={{ fontSize: 18, lineHeight: 1.1 }}>Optimal</span>
+        <span style={{ fontSize: 10, fontWeight: 600, lineHeight: 1.4 }}>
+          Mushroom Cultivation Kits
+        </span>
+      </span>
+    </div>
+  );
+}
 function App() {
   const [user, setUser] = useState(null),
     [loading, setLoading] = useState(!!token),
@@ -98,10 +117,7 @@ function App() {
   return (
     <div className="layout">
       <aside>
-        <a className="brand" href="#" onClick={(e) => e.preventDefault()}>
-          <span className="brandmark">m</span> mycelium
-          <span className="branddot">.</span>
-        </a>
+        <Brand />
         <p className="workspace">CULTIVATION WORKSPACE</p>
         <nav aria-label="Main navigation">
           <button
@@ -110,7 +126,7 @@ function App() {
           >
             ◉{" "}
             <span>
-              {user.role === "admin" ? "Fleet overview" : "My kit"}
+              {user.role === "admin" ? "Kits overview" : "My kit"}
             </span>
           </button>
           {approved && (
@@ -129,11 +145,11 @@ function App() {
           </button>
         </nav>
         <div className="sidebar-bottom">
-          <div className="avatar">{user.name[0].toUpperCase()}</div>
+          <div className="avatar">{user.name === "Fleet Administrator" ? "K" : user.name[0].toUpperCase()}</div>
           <div>
-            <strong>{user.name}</strong>
+            <strong>{user.name === "Fleet Administrator" ? "Kit administrator" : user.name}</strong>
             <small>
-              {user.role === "admin" ? "Administrator" : "Student"}
+              {user.role === "admin" ? "Kit administrator" : "Student"}
             </small>
           </div>
           <button className="logout" onClick={logout}>
@@ -145,7 +161,7 @@ function App() {
         <header className="topbar">
           <span>MUSHROOM CULTIVATION LAB</span>
           <span className="pill">
-            {user.role === "admin" ? "Admin workspace" : "Student workspace"}
+            {user.role === "admin" ? "Kit administration" : "Student workspace"}
           </span>
         </header>
         {page === "account" ? (
@@ -230,9 +246,7 @@ function Auth({ onLogin }) {
   return (
     <main className="auth">
       <section className="auth-story">
-        <div className="brand">
-          <span className="brandmark">m</span> mycelium.
-        </div>
+        <Brand />
         <div>
           <h1>Optimal Mushroom Cultivation Kits</h1>
           <div className="mushroom-art" aria-hidden="true">
@@ -387,7 +401,7 @@ function Admin() {
     <>
       <Heading
         eyebrow="ADMINISTRATION"
-        title="Fleet overview"
+        title="Kits overview"
         description="Manage kits, approve students, and view sensor readings."
       >
         <button className="primary" onClick={() => setCreate(!create)}>
@@ -471,7 +485,7 @@ function Admin() {
       )}
       <div className="section-title">
         <h2>
-          Your kit fleet <span className="count">{kits.length}</span>
+          Your kits <span className="count">{kits.length}</span>
         </h2>
         <span className="muted">Pink oyster · Pleurotus djamor</span>
       </div>
