@@ -7,6 +7,7 @@ import { DatabaseSync } from "node:sqlite";
 import { z } from "zod";
 import { mkdirSync } from "node:fs";
 import path from "node:path";
+import { classAccess } from "./classes.js";
 
 const label = z.string().regex(/^[A-Za-z0-9_-]{1,48}$/);
 const thresholds = {
@@ -29,6 +30,7 @@ export function createApp({
   mqttConfig = {},
   production = false,
   trustProxy = false,
+  mqttConnect,
 } = {}) {
   if (!secret || secret.length < 32 || secret.startsWith("replace-"))
     throw new Error(
@@ -50,6 +52,7 @@ export function createApp({
       adminEmail.toLowerCase(),
       bcrypt.hashSync(adminPassword, 12),
     );
+  const classes = classAccess(db, secret, mqttConfig, mqttConnect);
   const app = express();
   // Enable only for a deployment with this known number of reverse proxies.
   app.set("trust proxy", trustProxy);
@@ -75,7 +78,12 @@ export function createApp({
     res.json({ status: "ok" });
   });
   app.use(
-    "/api/auth",
+    [
+      "/api/auth/login",
+      "/api/auth/class",
+      "/api/auth/register",
+      "/api/auth/password",
+    ],
     rateLimit({
       windowMs: 15 * 60 * 1000,
       limit: 50,
@@ -94,9 +102,21 @@ export function createApp({
           audience: "mushroom-web",
         },
       );
-      req.user = db.prepare("SELECT * FROM users WHERE id=?").get(token.sub);
-      if (!req.user || req.user.token_version !== token.version)
-        throw new Error();
+      req.authExpiresAt = token.exp * 1000;
+      if (token.kind === "class") {
+        const c = classes.lookup(token.sub, token.version);
+        if (!c) throw new Error();
+        req.user = classes.identity(c);
+        req.classVersion = token.version;
+      } else {
+        req.user = db.prepare("SELECT * FROM users WHERE id=?").get(token.sub);
+        if (
+          !req.user ||
+          req.user.role !== "admin" ||
+          req.user.token_version !== token.version
+        )
+          throw new Error();
+      }
       next();
     } catch {
       res.status(401).json({ error: "Please sign in again" });
@@ -109,51 +129,20 @@ export function createApp({
   const kitAccess = (req, res, next) => {
     if (!label.safeParse(req.params.label).success)
       return res.status(400).json({ error: "Invalid kit label" });
-    if (
-      req.user.role !== "admin" &&
-      (!req.user.is_approved ||
-        req.user.assigned_kit_label !== req.params.label)
-    )
-      return res.status(403).json({ error: "This kit is not assigned to you" });
     req.kit = db
       .prepare("SELECT * FROM kits WHERE kit_label=?")
       .get(req.params.label);
+    if (
+      req.user.role !== "admin" &&
+      (!req.kit || req.kit.class_id !== req.user.class_id)
+    )
+      return res.status(403).json({ error: "This kit is not in your class" });
     if (!req.kit) return res.status(404).json({ error: "Kit not found" });
     next();
   };
-  app.post("/api/auth/register", async (req, res) => {
-    const b = z
-      .object({
-        name: z.string().trim().min(1).max(100),
-        email: z
-          .email()
-          .max(254)
-          .transform((s) => s.toLowerCase()),
-        password: z.string().min(12).max(72),
-      })
-      .parse(req.body);
-    const hash = await bcrypt.hash(b.password, 12);
-    try {
-      const row = db
-        .prepare(
-          "INSERT INTO users(name,email,password_hash,role) VALUES(?,?,?,'student')",
-        )
-        .run(b.name, b.email, hash);
-      res
-        .status(201)
-        .json(
-          publicUser(
-            db
-              .prepare("SELECT * FROM users WHERE id=?")
-              .get(row.lastInsertRowid),
-          ),
-        );
-    } catch (e) {
-      if (String(e).includes("UNIQUE"))
-        return res.status(409).json({ error: "Email already registered" });
-      throw e;
-    }
-  });
+  app.post("/api/auth/register", (_req, res) =>
+    res.status(410).json({ error: "Use your class code to view kits." }),
+  );
   app.post("/api/auth/login", async (req, res) => {
     const b = z
       .object({
@@ -164,6 +153,10 @@ export function createApp({
     const u = db.prepare("SELECT * FROM users WHERE email=?").get(b.email);
     if (!u || !(await bcrypt.compare(b.password, u.password_hash)))
       return res.status(401).json({ error: "Invalid email or password" });
+    if (u.role !== "admin")
+      return res
+        .status(403)
+        .json({ error: "Use your class code to view kits." });
     res.json({
       token: jwt.sign({ version: u.token_version }, secret, {
         algorithm: "HS256",
@@ -175,8 +168,10 @@ export function createApp({
       user: publicUser(u),
     });
   });
-  app.get("/api/auth/me", auth, (req, res) => res.json(publicUser(req.user)));
-  app.post("/api/auth/password", auth, async (req, res) => {
+  app.get("/api/auth/me", auth, (req, res) =>
+    res.json(req.user.role === "class" ? req.user : publicUser(req.user)),
+  );
+  app.post("/api/auth/password", auth, admin, async (req, res) => {
     const b = z
       .object({
         currentPassword: z.string().max(72),
@@ -254,7 +249,7 @@ export function createApp({
     ),
   );
   app.get("/api/kits/:label", auth, kitAccess, (req, res) => res.json(req.kit));
-  app.get("/api/kits/:label/mqtt", auth, kitAccess, (req, res) => {
+  app.get("/api/kits/:label/mqtt", auth, admin, kitAccess, (req, res) => {
     const c = mqttConfig.kits?.[req.params.label]?.reader;
     if (!c || !mqttConfig.host)
       return res.status(503).json({
@@ -267,22 +262,29 @@ export function createApp({
       topic: `telemetry/${req.params.label}/sensors`,
     });
   });
-  app.get("/api/kits/:label/device-config", auth, kitAccess, (req, res) => {
-    const c = mqttConfig.kits?.[req.params.label]?.device;
-    if (!c || !mqttConfig.host || !mqttConfig.caCert)
-      return res.status(503).json({
-        error:
-          "Device broker credentials and trusted CA have not been configured",
+  app.get(
+    "/api/kits/:label/device-config",
+    auth,
+    admin,
+    kitAccess,
+    (req, res) => {
+      const c = mqttConfig.kits?.[req.params.label]?.device;
+      if (!c || !mqttConfig.host || !mqttConfig.caCert)
+        return res.status(503).json({
+          error:
+            "Device broker credentials and trusted CA have not been configured",
+        });
+      res.json({
+        cmd: "SET_MQTT",
+        label: req.params.label,
+        host: mqttConfig.host,
+        user: c.username,
+        pass: c.password,
+        ca: mqttConfig.caCert,
       });
-    res.json({
-      cmd: "SET_MQTT",
-      label: req.params.label,
-      host: mqttConfig.host,
-      user: c.username,
-      pass: c.password,
-      ca: mqttConfig.caCert,
-    });
-  });
+    },
+  );
+  classes.attach(app, auth, admin, kitAccess);
   app.use("/api", (_req, res) =>
     res.status(404).json({ error: "Endpoint not found" }),
   );
