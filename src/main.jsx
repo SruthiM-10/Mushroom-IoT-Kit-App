@@ -1023,8 +1023,7 @@ function Provision({ user }) {
               {busy ? "Working…" : "Flash Configuration to Kit →"}
             </button>
             <small>
-              Writes persistent settings to installed firmware. It does not
-              install a firmware binary.
+              Writes persistent settings to installed firmware.
             </small>
           </form>
         </section>
@@ -1046,15 +1045,6 @@ function Provision({ user }) {
             </strong>
             <span>Minimum relative humidity</span>
           </div>
-          <p className="muted">
-            These are your baseline targets. Device overrides appear in live
-            telemetry; registered fleet baselines stay available for future
-            setups.
-          </p>
-          <p>
-            Broker credentials and a trusted TLS certificate are installed
-            securely over USB with this configuration.
-          </p>
         </section>
       </div>
     </>
