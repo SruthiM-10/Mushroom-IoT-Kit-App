@@ -15,7 +15,7 @@ npm run dev                 # Frontend: http://localhost:5173 | API: [http://127
 ```
 
 * **Database & Auth:** SQLite persists at `data/mushroom.sqlite`. First boot seeds `admin@mushroom.edu` / `AdminPassword123!` (or use `ADMIN_EMAIL` / `ADMIN_PASSWORD` beforehand). Change the default password immediately—production refuses the default password, and all modes refuse the example JWT secret. Tokens expire in 2 hours (stored in `sessionStorage`), and password changes invalidate existing tokens.
-* **Production (`npm test && npm run build && npm start`):** Serves `dist` and `/api` on port `3001` (binds to loopback unless `HOST` is set). Deploy behind an HTTPS reverse proxy with same-origin `/api` routing, `NODE_ENV=production`, and consistent SQLite/WAL backups. See [docs/IT-HANDOFF.md](docs/IT-HANDOFF.md).
+* **Production (`npm test && npm run build && npm start`):** Serves `dist` and `/api` on port `3001` (binds to loopback unless `HOST` is set). Deploy behind an HTTPS reverse proxy with same-origin `/api` routing, `NODE_ENV=production`, and consistent SQLite/WAL backups.
 
 ---
 
@@ -75,5 +75,3 @@ All endpoints except register/login require `Authorization: Bearer TOKEN` and re
 | `GET` | `/api/kits/:label` | Admin or assigned student; kit details |
 | `GET` | `/api/kits/:label/mqtt` | Admin or assigned student; topic-scoped browser reader config |
 | `GET` | `/api/kits/:label/device-config` | Admin or assigned student; USB device publish config |
-
-*Testing:* `npm test` verifies auth, ACL isolation, validation, and USB protocol handling. For physical hardware and broker verification, follow `docs/acceptance.md`.
