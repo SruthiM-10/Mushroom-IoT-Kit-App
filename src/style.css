@@ -1184,7 +1184,7 @@ hr {
   text-decoration: underline;
 }
 .tools a,
-.setup-guide a {
+.setup-guide > a {
   display: block;
   padding: 13px 18px;
   border: 1px solid #9db8aa;
@@ -1196,7 +1196,7 @@ hr {
   font-weight: bold;
 }
 .tools a[aria-current],
-.setup-guide a {
+.setup-guide > a {
   background: #10372f;
   color: white;
   border-color: #10372f;
@@ -1351,13 +1351,80 @@ hr {
 }
 .board-help {
   grid-template-columns: 1fr 1fr;
-  align-items: center;
+  align-items: start;
   gap: 5%;
   border-block: 1px solid var(--border);
   padding: 26px 0;
 }
 .board-help figure {
   margin: 0;
+  max-width: 440px;
+}
+.lcd-view {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 1000/650;
+}
+.lcd-view img {
+  position: absolute;
+  width: 353%;
+  left: -166%;
+  top: -78%;
+  max-width: none;
+}
+.guide .setup-guide p a {
+  color: #10372f;
+  text-decoration: underline;
+  font-weight: bold;
+}
+.prediction {
+  display: grid;
+  grid-template-columns: 1.2fr 1fr;
+  background: #eef1e9;
+  margin-top: 30px;
+}
+.prediction > div {
+  padding: clamp(20px, 3vw, 52px);
+}
+.prediction h2 {
+  margin: 0;
+}
+.prediction label,
+.prediction input {
+  display: block;
+  width: 100%;
+  margin: 12px 0;
+  accent-color: #244f3f;
+}
+.prediction b {
+  float: right;
+}
+.prediction > div:last-child {
+  background: #10372f;
+  color: white;
+  align-content: center;
+}
+.prediction strong {
+  display: block;
+  font:
+    400 clamp(32px, 3vw, 52px) Georgia,
+    serif;
+  margin: 4px 0 24px;
+}
+@media (max-width: 1100px) {
+  .mast.over {
+    position: static;
+    background: #10372f;
+  }
+  .mast {
+    justify-content: center;
+    gap: 14px;
+  }
+}
+@media (max-width: 800px) {
+  .prediction {
+    grid-template-columns: 1fr;
+  }
 }
 .board-view {
   position: relative;

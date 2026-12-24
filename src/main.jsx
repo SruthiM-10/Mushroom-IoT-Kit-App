@@ -4,6 +4,7 @@ import symposium from "./mushroom-cosmos.jpg";
 import portrait from "./sruthi.jpg";
 import workshop from "./workshop.jpg";
 import kitPhoto from "./kit.jpg";
+import displayPhoto from "./display.jpg";
 import poster from "./cosmos-poster.png";
 import {
   ResponsiveContainer,
@@ -142,37 +143,101 @@ function Contact() {
 }
 
 function SystemGuide() {
+  const [co2, setCo2] = useState(1200);
+  const [humidity, setHumidity] = useState(88);
+  const [rate, setRate] = useState(1);
+  const seconds = (co2 - 800) / (19.63 - rate);
+  const start = Math.trunc(-1250 * Math.log((humidity - 64.02) / 28.32));
+  const predicted =
+    64.02 +
+    28.32 * Math.exp(-0.0008 * (start + Math.trunc(seconds * 1000) / 100));
   return (
     <main className="desk guide">
       <h1>How the system works</h1>
       <p>
-        Fresh air lowers carbon dioxide (CO₂), but it also carries moisture out
-        of the chamber. The kit has to account for both changes every time the
-        fan runs.
+        Can the chamber stay above 85% humidity while the fan brings carbon
+        dioxide (CO₂) down to 800 ppm? The controller uses equations modeled in
+        MATLAB to answer that question as ventilation begins.
       </p>
+      <section className="prediction">
+        <div>
+          <h2>Try a ventilation cycle</h2>
+          <p>
+            Move the sliders to change the starting conditions. This example
+            assumes outside CO₂ is lower and the fan is ready. It won’t change
+            your kit.
+          </p>
+          {[
+            ["Inside CO₂", co2, setCo2, 850, 1800, 50, "ppm"],
+            ["Relative humidity", humidity, setHumidity, 85, 95, 1, "%"],
+            ["CO₂ rise with fan off", rate, setRate, 0, 5, 0.5, "ppm/s"],
+          ].map(([name, value, update, min, max, step, unit]) => (
+            <label key={name}>
+              {name}{" "}
+              <b>
+                {value} {unit}
+              </b>
+              <input
+                type="range"
+                min={min}
+                max={max}
+                step={step}
+                value={value}
+                onChange={(e) => update(Number(e.target.value))}
+                aria-valuetext={value + " " + unit}
+              />
+            </label>
+          ))}
+        </div>
+        <div aria-live="polite">
+          Estimated fan time<strong>{seconds.toFixed(1)} seconds</strong>
+          Predicted humidity after ventilation alone
+          <strong>{predicted.toFixed(2)}%</strong>
+          {predicted < 85
+            ? "The model predicts a drop below 85%, so the controller requests mist."
+            : "The model expects humidity to stay at or above 85%. No extra mist is requested."}
+        </div>
+      </section>
       <div className="guide-steps">
         <section>
-          <h2>1. Measure the air</h2>
+          <h2>1. Estimate fan time</h2>
           <p>
-            Sensors measure CO₂ and relative humidity. The screen shows both
-            readings, and the kit sends them over Wi-Fi to{" "}
-            <a href="#kits">My kits</a>.
+            While the fan is off, the controller averages the latest CO₂ rate of
+            change with its previous estimate, giving each equal weight. Faster
+            CO₂ buildup means the fan needs more time.
+          </p>
+          <p>
+            Fan time in seconds = excess CO₂ in ppm ÷ (19.63 − CO₂ rise in ppm
+            per second).
           </p>
         </section>
         <section>
-          <h2>2. Predict the change</h2>
+          <h2>2. Predict moisture loss</h2>
           <p>
-            A digital twin is a computer model of the chamber. It estimates how
-            long the fan should run to lower CO₂ and how much humidity the
-            chamber will lose in that time.
+            The digital twin models how humidity falls fastest at first, then
+            levels off. In the chamber experiment, the fitted curve started at
+            92.34% and approached 64.02%.
+          </p>
+          <p>
+            H(t) = 64.02 + 28.32 × e<sup>−0.008t</sup>
+          </p>
+          <p>
+            The controller locates the current humidity on this curve, then
+            advances by the fan time in seconds.
           </p>
         </section>
         <section>
-          <h2>3. Adjust and check</h2>
+          <h2>3. Calculate mist time</h2>
           <p>
-            The controller uses that prediction to decide how long to run the
-            humidifier. The next sensor readings tell it whether another
-            adjustment is needed.
+            Warm air needs more water vapor than cool air to reach the same
+            relative humidity. The controller uses the inside temperature to
+            convert the predicted and target readings into grams of water per
+            cubic meter.
+          </p>
+          <p>
+            It divides the moisture deficit by the humidifier’s output rate to
+            estimate run time. A live reading at or above the target can stop
+            misting immediately.
           </p>
         </section>
       </div>
@@ -201,14 +266,6 @@ function SetupGuide() {
   return (
     <main className="desk guide">
       <h1>Setup &amp; Help</h1>
-      <div className="power-note">
-        <strong>
-          Before connecting USB, turn the kit off and unplug the adapter from
-          the wall.
-        </strong>{" "}
-        Leave the cord attached to the board. Use only one power source at a
-        time.
-      </div>
       <div className="guide-steps">
         <section>
           <h2>1. Register your kit</h2>
@@ -221,9 +278,9 @@ function SetupGuide() {
         <section>
           <h2>2. Set up Wi-Fi</h2>
           <p>
-            Use Chrome or Edge on a computer. Connect a USB data cable to the
-            small port on the ESP32 board. Select your kit and save your 2.4 GHz
-            Wi-Fi details.
+            Open USB provisioning in Chrome or Edge on a computer. Follow the
+            instructions there to connect your kit and save your 2.4 GHz Wi-Fi
+            details.
           </p>
           <a className="guide-link" href="#usb">
             Open USB provisioning →
@@ -245,45 +302,44 @@ function SetupGuide() {
         off when conditions are within range.
       </p>
       <div className="board-help">
-        <figure>
-          <div className="board-view">
-            <img
-              src={kitPhoto}
-              alt="Kit with the ESP32 on the left and the power button beside the round plug on the right"
-            />
-            <svg viewBox="0 0 1000 650" aria-hidden="true">
-              <g stroke="white" strokeWidth="17" fill="none">
-                <path d="M424 87V221 M403 199L424 221L445 199 M830 121L750 397 M734 362L750 397L782 377" />
-              </g>
-              <g stroke="#ad300f" strokeWidth="9" fill="none">
-                <path d="M424 87V221 M403 199L424 221L445 199 M830 121L750 397 M734 362L750 397L782 377" />
-              </g>
-              <g fill="#10372f">
-                <rect x="270" y="19" width="308" height="80" rx="12" />
-                <rect x="681" y="50" width="290" height="80" rx="12" />
-              </g>
-              <g
-                fill="white"
-                fontSize="46"
-                fontWeight="bold"
-                textAnchor="middle"
-              >
-                <text x="424" y="75">
-                  Reset
-                </text>
-                <text x="826" y="106">
-                  Power
-                </text>
-              </g>
-            </svg>
-          </div>
-          <figcaption>
-            Match the labels on your board before pressing a button.{" "}
-            <a href={kitPhoto}>Open full photo</a>
-          </figcaption>
-        </figure>
         <section>
           <h2>Power and restart</h2>
+          <figure>
+            <div className="board-view">
+              <img
+                src={kitPhoto}
+                alt="Kit with the ESP32 on the left and the power button beside the round plug on the right"
+              />
+              <svg viewBox="0 0 1000 650" aria-hidden="true">
+                <g stroke="white" strokeWidth="17" fill="none">
+                  <path d="M424 87V221 M403 199L424 221L445 199 M830 121L750 397 M734 362L750 397L782 377" />
+                </g>
+                <g stroke="#ad300f" strokeWidth="9" fill="none">
+                  <path d="M424 87V221 M403 199L424 221L445 199 M830 121L750 397 M734 362L750 397L782 377" />
+                </g>
+                <g fill="#10372f">
+                  <rect x="270" y="19" width="308" height="80" rx="12" />
+                  <rect x="681" y="50" width="290" height="80" rx="12" />
+                </g>
+                <g
+                  fill="white"
+                  fontSize="46"
+                  fontWeight="bold"
+                  textAnchor="middle"
+                >
+                  <text x="424" y="75">
+                    Reset
+                  </text>
+                  <text x="826" y="106">
+                    Power
+                  </text>
+                </g>
+              </svg>
+            </div>
+            <figcaption>
+              Match the labels on your board before pressing a button.
+            </figcaption>
+          </figure>
           <p>
             <b>To switch the kit on or off,</b> press the white button beside
             the power cord. You can also turn it off by unplugging the adapter
@@ -295,6 +351,30 @@ function SetupGuide() {
             the problem continues, briefly press the ESP32 button marked{" "}
             <b>EN</b> or <b>RST</b> (reset) once. Avoid BOOT. If you can’t
             identify the button, contact Sruthi.
+          </p>
+        </section>
+        <section>
+          <h2>Reading the LCD</h2>
+          <figure>
+            <div className="lcd-view">
+              <img
+                loading="lazy"
+                src={displayPhoto}
+                alt="Blue LCD showing H 84.42% and CO₂ 1080 ppm"
+              />
+            </div>
+            <figcaption>
+              Both lines show conditions inside the growing chamber.
+            </figcaption>
+          </figure>
+          <p>
+            <b>H is relative humidity.</b> The top line shows 84.42%. That’s
+            just below the default minimum of 85%.
+          </p>
+          <p>
+            <b>CO₂ is carbon dioxide.</b> The bottom line shows 1,080 parts per
+            million (ppm). That’s above the default limit of 800 ppm, so the
+            chamber may need more fresh air.
           </p>
         </section>
       </div>
@@ -320,7 +400,7 @@ function SetupGuide() {
         <p>
           Switch off the kit and disconnect power. Leave the wiring and
           components in place. Send Sruthi a photo of the issue and describe
-          what the screen showed. Keep passwords out of the message.
+          what the screen showed.
         </p>
       </details>
       <p>
@@ -379,6 +459,7 @@ function App() {
         <div className="links" role="navigation" aria-label="Main">
           {[
             ["#home", "Home"],
+            ["#system", "How the System Works"],
             ["#about", "About Us"],
             ["#setup", "Setup & Help"],
             ["#kits", "View kits"],
@@ -415,11 +496,15 @@ function App() {
             </div>
           </section>
           <section className="intro">
-            <h2>Inside the growing chamber</h2>
+            <h2>How the kit anticipates moisture loss</h2>
             <p>
-              Mushrooms need both fresh air and moisture. The kit measures the
-              air around your mushrooms and sends the readings over Wi-Fi. You
-              can check them from your phone or computer.
+              Mushrooms need fresh air, but running the fan also dries the
+              chamber. A purely reactive system waits until humidity falls too
+              low.
+              <strong> This kit takes a proactive approach.</strong> As the fan
+              starts, it predicts how much moisture will escape and calculates
+              how much mist the chamber will need. Follow both readings from
+              your phone or computer.
             </p>
             <div className="grow-results">
               <div>
