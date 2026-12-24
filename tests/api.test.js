@@ -3,6 +3,9 @@ import assert from "node:assert/strict";
 import request from "supertest";
 import { EventEmitter } from "node:events";
 import { createApp } from "../server/app.js";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 const secret = "test-only-secret-with-at-least-32-characters";
 
 test("Personal accounts can release and reclaim a kit with one stable label", async () => {
@@ -34,7 +37,8 @@ test("Personal accounts can release and reclaim a kit with one stable label", as
     const claim = (auth, label = kit_label) =>
       request(app).post("/api/kits").set(auth).send({ kit_label: label });
     await claim(b, "KIT_01").expect(409);
-    await claim(a).expect(201);
+    assert.match(kit_label, /^[A-Z2-9]{4}$/);
+    await claim(a, kit_label.toLowerCase()).expect(201);
     await claim(b).expect(409);
     await request(app).delete("/api/kits/KIT_01").set(b).expect(404);
     await request(app).delete("/api/kits/KIT_01").set(a).expect(200);
@@ -53,6 +57,52 @@ test("Personal accounts can release and reclaim a kit with one stable label", as
     await request(app).post("/api/auth/class").send({}).expect(404);
   } finally {
     db.close();
+  }
+});
+test("existing labels survive migration, reassignment and restart", async () => {
+  const folder = mkdtempSync(join(tmpdir(), "kit-test-"));
+  const config = {
+    secret,
+    databasePath: join(folder, "state.db"),
+    mqttConfig: { kits: { KIT_01: {}, KIT_02: {} } },
+  };
+  let state = createApp(config);
+  try {
+    state.db
+      .exec(`DROP INDEX legacy_codes; ALTER TABLE kits DROP COLUMN legacy_code;
+      UPDATE kits SET label_code='1234-ABCD-5678-EFAB',issued=1 WHERE kit_label='KIT_01';
+      UPDATE kits SET label_code='1234-ABCD-5678-EEEE',owner_id=registered_by WHERE kit_label='KIT_02';`);
+    state.db.close();
+    state = createApp(config);
+    const read = () =>
+      state.db
+        .prepare(
+          "SELECT label_code,owner_id,co2_threshold FROM kits ORDER BY kit_label",
+        )
+        .all();
+    const before = read();
+    assert.equal(before[0].owner_id, null);
+    assert.ok(before[1].owner_id);
+    assert.equal(new Set(before.map((k) => k.label_code)).size, 2);
+    const login = await request(state.app)
+      .post("/api/auth/login")
+      .send({ email: "admin@mushroom.edu", password: "AdminPassword123!" })
+      .expect(200);
+    await request(state.app)
+      .post("/api/kits")
+      .set("Authorization", "Bearer " + login.body.token)
+      .send({ kit_label: "1234abcd5678efab", co2_threshold: 950 })
+      .expect(201);
+    state.db.close();
+    state = createApp(config);
+    assert.equal(read()[0].co2_threshold, 950);
+    assert.deepEqual(
+      read().map((k) => k.label_code),
+      before.map((k) => k.label_code),
+    );
+  } finally {
+    state.db.close();
+    rmSync(folder, { recursive: true, force: true });
   }
 });
 test("live stream filters topics, hides credentials, and stops on reassignment", async () => {
