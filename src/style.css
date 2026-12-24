@@ -1131,6 +1131,7 @@ hr {
   padding: 16px 0;
 }
 .entry img {
+  object-position: 50% 35%;
   width: 100%;
   height: auto;
   aspect-ratio: 2;
@@ -1206,6 +1207,7 @@ hr {
 }
 .tools {
   gap: 10px;
+  flex-direction: row;
   padding-bottom: 20px;
   border-bottom: 1px solid var(--border);
   margin-bottom: 34px;
@@ -1246,18 +1248,18 @@ hr {
     gap: 16px;
   }
   .entry img {
-    display: none;
+    max-height: 170px;
   }
   .desk .tools {
     display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 8px;
+    grid-template-columns: 0.8fr 1.25fr 1fr;
+    align-items: stretch;
+    gap: 5px;
   }
   .desk .tools a {
     font-size: 14px;
     padding: 12px 4px;
   }
-  .tools a:last-of-type,
   .tools span {
     grid-column: 1/-1;
   }
@@ -1307,5 +1309,124 @@ hr {
   .intro p,
   .targets p {
     font-size: 16px;
+  }
+}
+.guide h1 {
+  font-size: 38px;
+  margin: 0 0 24px;
+}
+.guide h2 {
+  font-size: 26px;
+  line-height: 1.22;
+}
+.guide p {
+  font-size: 17px;
+  line-height: 1.7;
+}
+.guide a {
+  color: #10372f;
+  text-decoration: underline;
+}
+.guide-steps,
+.board-help {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 24px;
+  margin: 32px 0;
+}
+.guide-steps section {
+  background: #eef1e9;
+  padding: 24px;
+}
+.guide-steps h2 {
+  margin: 0;
+}
+.guide .guide-link {
+  display: inline-block;
+  background: #10372f;
+  color: white;
+  text-decoration: none;
+  padding: 10px 16px;
+  border-radius: 5px;
+}
+.board-help {
+  grid-template-columns: 1fr 1fr;
+  align-items: center;
+  gap: 5%;
+  border-block: 1px solid var(--border);
+  padding: 26px 0;
+}
+.board-help figure {
+  margin: 0;
+}
+.board-view {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 1000/650;
+}
+.board-view img {
+  position: absolute;
+  width: 275.2%;
+  top: -192.31%;
+  left: -29%;
+  max-width: none;
+}
+.board-view svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+}
+.guide details {
+  padding: 18px 0;
+  border-top: 1px solid var(--border);
+}
+.guide summary {
+  font-weight: bold;
+  font-size: 18px;
+}
+.guide figcaption {
+  font-size: 14px;
+  margin-top: 8px;
+}
+.guide,
+.story {
+  overflow-wrap: anywhere;
+}
+.links {
+  justify-content: center;
+}
+@media (min-width: 801px) {
+  .story section > img,
+  .story figure {
+    width: 85%;
+    justify-self: center;
+    max-width: 540px;
+  }
+}
+@media (max-width: 900px) {
+  .guide-steps,
+  .board-help {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+  .mast.over {
+    position: static;
+    background: #10372f;
+  }
+  .mast {
+    justify-content: center;
+    gap: 12px;
+  }
+}
+@media (max-width: 700px) {
+  .desk .tools a {
+    display: grid;
+    place-items: center;
+    font-size: clamp(11px, 3.3vw, 14px);
+    line-height: 1.25;
+  }
+  .links {
+    gap: 10px;
+    font-size: 13px;
   }
 }

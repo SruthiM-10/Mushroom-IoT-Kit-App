@@ -3,6 +3,7 @@ import { createRoot } from "react-dom/client";
 import symposium from "./mushroom-cosmos.jpg";
 import portrait from "./sruthi.jpg";
 import workshop from "./workshop.jpg";
+import kitPhoto from "./kit.jpg";
 import poster from "./cosmos-poster.png";
 import {
   ResponsiveContainer,
@@ -136,6 +137,210 @@ function Oyster() {
     </svg>
   );
 }
+function Contact() {
+  return <a href="mailto:manojsruthi10@gmail.com">manojsruthi10@gmail.com</a>;
+}
+
+function SystemGuide() {
+  return (
+    <main className="desk guide">
+      <h1>How the system works</h1>
+      <p>
+        Fresh air lowers carbon dioxide (CO₂), but it also carries moisture out
+        of the chamber. The kit has to account for both changes every time the
+        fan runs.
+      </p>
+      <div className="guide-steps">
+        <section>
+          <h2>1. Measure the air</h2>
+          <p>
+            Sensors measure CO₂ and relative humidity. The screen shows both
+            readings, and the kit sends them over Wi-Fi to{" "}
+            <a href="#kits">My kits</a>.
+          </p>
+        </section>
+        <section>
+          <h2>2. Predict the change</h2>
+          <p>
+            A digital twin is a computer model of the chamber. It estimates how
+            long the fan should run to lower CO₂ and how much humidity the
+            chamber will lose in that time.
+          </p>
+        </section>
+        <section>
+          <h2>3. Adjust and check</h2>
+          <p>
+            The controller uses that prediction to decide how long to run the
+            humidifier. The next sensor readings tell it whether another
+            adjustment is needed.
+          </p>
+        </section>
+      </div>
+      <h2>What does 20% less mean?</h2>
+      <p>
+        The comparison is with the original reactive system, which waited for
+        readings to cross a limit before responding. In the COSMOS project, the
+        fan and humidifier together used 20% less energy with predictive
+        control. That figure covers those two devices, excluding the rest of the
+        kit.
+      </p>
+      <p>
+        The symposium poster reports run times separately. The humidifier ran
+        for 26% less time and the fan for 12% less time. It also shows a 78%
+        drop in humidity fluctuations.
+      </p>
+      <p>
+        <a href={poster}>View the research poster</a> ·{" "}
+        <a href="#setup">Set up a kit</a>
+      </p>
+    </main>
+  );
+}
+
+function SetupGuide() {
+  return (
+    <main className="desk guide">
+      <h1>Setup &amp; Help</h1>
+      <div className="power-note">
+        <strong>
+          Before connecting USB, turn the kit off and unplug the adapter from
+          the wall.
+        </strong>{" "}
+        Leave the cord attached to the board. Use only one power source at a
+        time.
+      </div>
+      <div className="guide-steps">
+        <section>
+          <h2>1. Register your kit</h2>
+          <p>
+            Open <a href="#kits">My kits</a>, sign in and select{" "}
+            <b>Register a kit</b>. Enter the label on your kit and choose your
+            sensor limits. Already registered? Go to step 2.
+          </p>
+        </section>
+        <section>
+          <h2>2. Set up Wi-Fi</h2>
+          <p>
+            Use Chrome or Edge on a computer. Connect a USB data cable to the
+            small port on the ESP32 board. Select your kit and save your 2.4 GHz
+            Wi-Fi details.
+          </p>
+          <a className="guide-link" href="#usb">
+            Open USB provisioning →
+          </a>
+        </section>
+        <section>
+          <h2>3. Start the kit</h2>
+          <p>
+            After the save confirmation, select <b>Disconnect USB</b> and unplug
+            the cable. Plug the adapter into the wall and press the white power
+            button shown below.
+          </p>
+        </section>
+      </div>
+      <h2>Allow 1–2 minutes for startup</h2>
+      <p>
+        The blue screen can light up before numbers appear. Give the sensors up
+        to two minutes. The fan and humidifier run as needed, so either may stay
+        off when conditions are within range.
+      </p>
+      <div className="board-help">
+        <figure>
+          <div className="board-view">
+            <img
+              src={kitPhoto}
+              alt="Kit with the ESP32 on the left and the power button beside the round plug on the right"
+            />
+            <svg viewBox="0 0 1000 650" aria-hidden="true">
+              <g stroke="white" strokeWidth="17" fill="none">
+                <path d="M424 87V221 M403 199L424 221L445 199 M830 121L750 397 M734 362L750 397L782 377" />
+              </g>
+              <g stroke="#ad300f" strokeWidth="9" fill="none">
+                <path d="M424 87V221 M403 199L424 221L445 199 M830 121L750 397 M734 362L750 397L782 377" />
+              </g>
+              <g fill="#10372f">
+                <rect x="270" y="19" width="308" height="80" rx="12" />
+                <rect x="681" y="50" width="290" height="80" rx="12" />
+              </g>
+              <g
+                fill="white"
+                fontSize="46"
+                fontWeight="bold"
+                textAnchor="middle"
+              >
+                <text x="424" y="75">
+                  Reset
+                </text>
+                <text x="826" y="106">
+                  Power
+                </text>
+              </g>
+            </svg>
+          </div>
+          <figcaption>
+            Match the labels on your board before pressing a button.{" "}
+            <a href={kitPhoto}>Open full photo</a>
+          </figcaption>
+        </figure>
+        <section>
+          <h2>Power and restart</h2>
+          <p>
+            <b>To switch the kit on or off,</b> press the white button beside
+            the power cord. You can also turn it off by unplugging the adapter
+            at the wall. Leave the round plug in place.
+          </p>
+          <p>
+            <b>If the display shows strange characters,</b> switch the power
+            off, wait a few seconds and turn it back on. Wait two minutes. If
+            the problem continues, briefly press the ESP32 button marked{" "}
+            <b>EN</b> or <b>RST</b> (reset) once. Avoid BOOT. If you can’t
+            identify the button, contact Sruthi.
+          </p>
+        </section>
+      </div>
+      <h2>Troubleshooting</h2>
+      <details>
+        <summary>The kit doesn’t appear in the USB list</summary>
+        <p>
+          Check that the wall adapter is unplugged. Try a different USB data
+          cable or port. A charging-only cable can light up the board without
+          connecting it to the website.
+        </p>
+      </details>
+      <details>
+        <summary>The screen works but the website says offline</summary>
+        <p>
+          Check that the kit is near your 2.4 GHz Wi-Fi network. If the password
+          or network changed, repeat <a href="#usb">USB provisioning</a>. You
+          can keep the same kit label.
+        </p>
+      </details>
+      <details>
+        <summary>A wire is loose or a sensor has stopped working</summary>
+        <p>
+          Switch off the kit and disconnect power. Leave the wiring and
+          components in place. Send Sruthi a photo of the issue and describe
+          what the screen showed. Keep passwords out of the message.
+        </p>
+      </details>
+      <p>
+        Keep the electronics dry. Handle the display by its edges and use only
+        the buttons described above. Avoid touching or removing other parts of
+        the circuit board.
+      </p>
+      <div className="setup-guide">
+        <div>
+          <strong>Need help or a replacement part?</strong>
+          <p>
+            Email Sruthi at <Contact />. She can help troubleshoot and arrange
+            replacement components as needed.
+          </p>
+        </div>
+      </div>
+    </main>
+  );
+}
+
 function App() {
   const [user, setUser] = useState(null),
     [loading, setLoading] = useState(!!token),
@@ -175,6 +380,7 @@ function App() {
           {[
             ["#home", "Home"],
             ["#about", "About Us"],
+            ["#setup", "Setup & Help"],
             ["#kits", "View kits"],
           ].map(([url, title]) => (
             <a
@@ -221,8 +427,9 @@ function App() {
                   <strong>20%</strong> less energy used
                 </h3>
                 <p>
-                  The system calculates how long the fan and humidifier need to
-                  run, cutting their combined energy use by one fifth.
+                  The fan and humidifier used 20% less energy together than in
+                  the original system, which waited for readings to cross a
+                  limit before taking action.
                 </p>
               </div>
               <div>
@@ -235,7 +442,7 @@ function App() {
                 </p>
               </div>
             </div>
-            <a href="#about">How the system works</a>
+            <a href="#system">How the system works</a>
           </section>
           <section className="targets">
             <div>
@@ -254,6 +461,10 @@ function App() {
             </div>
           </section>
         </main>
+      ) : page === "#setup" ? (
+        <SetupGuide />
+      ) : page === "#system" ? (
+        <SystemGuide />
       ) : about ? (
         <main className="story">
           <h1>About Us</h1>
@@ -269,6 +480,9 @@ function App() {
                 She advocates for the environment with Silicon Valley Climate
                 Youth Action. In her free time, she enjoys reading, playing the
                 violin, and biking with her family.
+              </p>
+              <p>
+                Contact Sruthi at <Contact />.
               </p>
             </div>
             <img
@@ -349,7 +563,7 @@ function App() {
             <Auth
               onLogin={(u) => {
                 setUser(u);
-                location.hash = "kits";
+                if (page !== "#usb") location.hash = "kits";
               }}
             />
           ) : (
@@ -436,10 +650,8 @@ function Auth({ onLogin }) {
             : "Sign in to check on your connected kits."}
         </p>
         <img
-          src={workshop}
-          width="1600"
-          height="1200"
-          alt="Students assembling a mushroom kit"
+          src={kitPhoto}
+          alt="Mushroom cultivation kit with the controller and blue display on the lid"
         />
       </div>
       <div className="panel">
@@ -1069,6 +1281,9 @@ function Provision() {
         title="USB provisioning"
         description="USB setup saves your Wi-Fi details and sensor limits directly on the kit. After setup, the kit sends readings over Wi-Fi so you can check them from your phone or computer."
       />
+      <p>
+        <a href="#setup">Setup &amp; Help — see the power and reset buttons</a>
+      </p>
       <div className="power-note">
         <strong>TURN OFF the kit before plugging in USB.</strong>
         <p>
@@ -1189,7 +1404,9 @@ function Provision() {
           <p>
             After the settings are saved, select “Disconnect USB” above and
             unplug the cable. Reconnect the regular power supply, turn the kit
-            on, and open <a href="#kits">My kits</a> to see live readings.
+            on, and wait 1–2 minutes for the display to show readings. The fan
+            and humidifier start as needed. Open <a href="#kits">My kits</a> to
+            see live readings.
           </p>
         </section>
         <section className="grow-note">
