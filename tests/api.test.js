@@ -5,109 +5,56 @@ import { EventEmitter } from "node:events";
 import { createApp } from "../server/app.js";
 const secret = "test-only-secret-with-at-least-32-characters";
 
-test("class isolation, reassignment, rotation, and admin-only configuration", async () => {
-  const { app, db } = createApp({ secret });
+test("Personal accounts can release and reclaim a kit with one stable label", async () => {
+  const { app, db } = createApp({
+    secret,
+    mqttConfig: {
+      kits: { KIT_01: { device: { username: "test", password: "test" } } },
+      host: "test",
+      caCert: "test",
+    },
+  });
   try {
-    const login = await request(app)
-      .post("/api/auth/login")
-      .send({ email: "admin@mushroom.edu", password: "AdminPassword123!" })
-      .expect(200);
-    const auth = { Authorization: "Bearer " + login.body.token };
-    const post = (path, body) =>
-      request(app)
-        .post("/api" + path)
-        .set(auth)
-        .send(body);
-    await request(app).post("/api/auth/register").send({}).expect(410);
-    await request(app)
-      .post("/api/auth/class")
-      .send({ code: "wrong" })
-      .expect(401);
-    const a = (await post("/admin/classes", { name: "Class A" }).expect(201))
-      .body;
-    const b = (await post("/admin/classes", { name: "Class B" }).expect(201))
-      .body;
-    for (const kit_label of ["KIT_01", "KIT_02", "KIT_03"])
-      await post("/admin/kits", { kit_label }).expect(201);
-    await post("/admin/kits", { kit_label: "+" }).expect(400);
-    await post("/admin/kits", { kit_label: "KIT_01" }).expect(409);
-    const assign = (label, id) =>
-      request(app)
-        .patch("/api/admin/kits/" + label + "/class")
-        .set(auth)
-        .send({ class_id: id });
-    await assign("KIT_01", a.id).expect(200);
-    await assign("KIT_02", b.id).expect(200);
-    const student = (
-      await request(app)
-        .post("/api/auth/class")
-        .send({ code: a.code.toLowerCase().replaceAll("-", " ") })
-        .expect(200)
-    ).body;
-    const viewer = { Authorization: "Bearer " + student.token };
-    assert.equal(student.user.role, "class");
-    const list = await request(app)
-      .get("/api/class/kits")
-      .set(viewer)
-      .expect(200);
-    assert.deepEqual(
-      list.body.map((k) => k.kit_label),
-      ["KIT_01"],
+    const owner = {
+        email: "admin@mushroom.edu",
+        password: "AdminPassword123!",
+      },
+      other = { email: "second@example.com", password: "test-password-123" };
+    await request(app).post("/api/auth/register").send(other).expect(201);
+    const sign = async (body) => ({
+      Authorization:
+        "Bearer " +
+        (await request(app).post("/api/auth/login").send(body).expect(200)).body
+          .token,
+    });
+    const a = await sign(owner),
+      b = await sign(other);
+    const kit_label = (await request(app).get("/api/unused").set(a)).body[0]
+      .label_code;
+    const claim = (auth, label = kit_label) =>
+      request(app).post("/api/kits").set(auth).send({ kit_label: label });
+    await claim(b, "KIT_01").expect(409);
+    await claim(a).expect(201);
+    await claim(b).expect(409);
+    await request(app).delete("/api/kits/KIT_01").set(b).expect(404);
+    await request(app).delete("/api/kits/KIT_01").set(a).expect(200);
+    await claim(b).expect(201);
+    assert.deepEqual((await request(app).get("/api/kits").set(a)).body, []);
+    assert.equal(
+      (await request(app).get("/api/kits").set(b)).body[0].label_code,
+      kit_label,
     );
-    await request(app).get("/api/kits/KIT_01").set(viewer).expect(200);
-    for (const label of ["KIT_02", "KIT_03", "MISSING"])
-      for (const suffix of ["", "/stream"])
-        await request(app)
-          .get("/api/kits/" + label + suffix)
-          .set(viewer)
-          .expect(403);
-    for (const path of [
-      "/admin/users",
-      "/admin/kits",
-      "/admin/classes",
-      "/kits/KIT_01/mqtt",
-      "/kits/KIT_01/device-config",
-    ])
+    for (const suffix of ["", "/stream", "/device-config"])
       await request(app)
-        .get("/api" + path)
-        .set(viewer)
-        .expect(403);
-    await request(app)
-      .post("/api/admin/classes")
-      .set(viewer)
-      .send({ name: "hack" })
-      .expect(403);
-    await request(app)
-      .post("/api/auth/password")
-      .set(viewer)
-      .send({})
-      .expect(403);
-    await request(app)
-      .patch("/api/admin/kits/KIT_01/class")
-      .set(viewer)
-      .send({ class_id: b.id })
-      .expect(403);
-    const classes = (await request(app).get("/api/admin/classes").set(auth))
-      .body;
-    assert.equal(JSON.stringify(classes).includes("code"), false);
-    await assign("KIT_01", b.id).expect(200);
-    await request(app).get("/api/kits/KIT_01").set(viewer).expect(403);
-    await post("/admin/classes/" + a.id + "/rotate", {}).expect(200);
-    await request(app).get("/api/auth/me").set(viewer).expect(401);
-    await request(app)
-      .post("/api/auth/class")
-      .send({ code: a.code })
-      .expect(401);
-    await post("/auth/password", {
-      currentPassword: "AdminPassword123!",
-      newPassword: "NewAdminPassword456!",
-    }).expect(200);
-    await request(app).get("/api/admin/classes").set(auth).expect(401);
+        .get("/api/kits/KIT_01" + suffix)
+        .set(a)
+        .expect(404);
+    await request(app).get("/api/kits/KIT_01/device-config").set(b).expect(200);
+    await request(app).post("/api/auth/class").send({}).expect(404);
   } finally {
     db.close();
   }
 });
-
 test("live stream filters topics, hides credentials, and stops on reassignment", async () => {
   let client;
   const { app, db } = createApp({
@@ -135,23 +82,14 @@ test("live stream filters topics, hides credentials, and stops on reassignment",
       .post("/api/auth/login")
       .send({ email: "admin@mushroom.edu", password: "AdminPassword123!" });
     const auth = { Authorization: "Bearer " + login.body.token };
-    const c = (
-      await request(app)
-        .post("/api/admin/classes")
-        .set(auth)
-        .send({ name: "Test" })
-    ).body;
+    const kit_label = (await request(app).get("/api/unused").set(auth)).body[0]
+      .label_code;
     await request(app)
-      .post("/api/admin/kits")
+      .post("/api/kits")
       .set(auth)
-      .send({ kit_label: "KIT_01" });
-    await request(app)
-      .patch("/api/admin/kits/KIT_01/class")
-      .set(auth)
-      .send({ class_id: c.id });
-    const viewer = (
-      await request(app).post("/api/auth/class").send({ code: c.code })
-    ).body;
+      .send({ kit_label })
+      .expect(201);
+    const viewer = login.body;
     const response = await fetch(
       "http://127.0.0.1:" + server.address().port + "/api/kits/KIT_01/stream",
       { headers: { Authorization: "Bearer " + viewer.token } },
@@ -180,10 +118,7 @@ test("live stream filters topics, hides credentials, and stops on reassignment",
     assert.match(chunk, /event: reading/);
     assert.match(chunk, /750/);
     assert.doesNotMatch(chunk, /password|broker-secret|not-forwarded/);
-    await request(app)
-      .patch("/api/admin/kits/KIT_01/class")
-      .set(auth)
-      .send({ class_id: null });
+    await request(app).delete("/api/kits/KIT_01").set(auth).expect(200);
     client.emit("message", "telemetry/KIT_01/sensors", payload, {});
     assert.equal((await reader.read()).done, true);
   } finally {
