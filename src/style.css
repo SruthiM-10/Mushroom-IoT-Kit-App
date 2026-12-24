@@ -1045,6 +1045,42 @@ hr {
 .story {
   max-width: 700px;
 }
+.grow-results {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
+  gap: 24px;
+  margin: 32px auto 24px;
+  line-height: 1.5;
+  text-wrap: balance;
+}
+.grow-results strong {
+  display: block;
+  color: #10372f;
+  font: 400 48px/1.2 Georgia, serif;
+  margin-bottom: 6px;
+}
+.story h2 {
+  margin: 36px 0 12px;
+  font-size: 28px;
+}
+.story figure {
+  margin: 28px 0;
+}
+.story img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.story figcaption {
+  margin-top: 10px;
+  font-size: 15px;
+  line-height: 1.6;
+}
+.story a, .intro a {
+  color: #10372f;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
 .story p {
   margin-bottom: 24px;
 }
