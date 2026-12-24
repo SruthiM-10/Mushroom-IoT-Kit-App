@@ -26,6 +26,7 @@ export function createApp({
   adminEmail = "admin@mushroom.edu",
   adminPassword = "AdminPassword123!",
   mqttConfig = {},
+  supportMailer,
   production = false,
   trustProxy = false,
   mqttConnect,
@@ -109,6 +110,18 @@ export function createApp({
     db.exec("ROLLBACK");
     throw error;
   }
+  if (
+    !db
+      .prepare("PRAGMA table_info(kits)")
+      .all()
+      .some((c) => c.name === "mushroom_type")
+  )
+    db.exec(
+      "ALTER TABLE kits ADD COLUMN mushroom_type TEXT NOT NULL DEFAULT ''",
+    );
+  db.exec(
+    "CREATE TABLE IF NOT EXISTS support_requests(id INTEGER PRIMARY KEY, email TEXT NOT NULL, message TEXT NOT NULL, created_at TEXT DEFAULT CURRENT_TIMESTAMP)",
+  );
   const app = express();
   // Enable only for a deployment with this known number of reverse proxies.
   app.set("trust proxy", trustProxy);
@@ -164,7 +177,7 @@ export function createApp({
     }
   };
   const columns =
-    "id,label_code,kit_label,co2_threshold,humidity_threshold,created_at";
+    "id,label_code,kit_label,mushroom_type,co2_threshold,humidity_threshold,created_at";
   const kitAccess = (req, res, next) => {
     req.kit = db
       .prepare(
@@ -249,14 +262,27 @@ export function createApp({
     auth,
     rateLimit({ windowMs: 600000, limit: 10, skipSuccessfulRequests: true }),
     (req, res) => {
-      const b = z.object({ kit_label: label, ...thresholds }).parse(req.body);
+      const b = z
+        .object({
+          kit_label: label,
+          mushroom_type: z.string().trim().min(1).max(80).optional(),
+          ...thresholds,
+        })
+        .parse(req.body);
       const raw = b.kit_label.toUpperCase().replaceAll("-", "");
       const code = raw.length === 16 ? raw.match(/.{4}/g).join("-") : raw;
       const kit = db
         .prepare(
-          "UPDATE kits SET owner_id=?,co2_threshold=?,humidity_threshold=? WHERE (label_code=? OR legacy_code=?) AND owner_id IS NULL RETURNING kit_label",
+          "UPDATE kits SET owner_id=?,mushroom_type=?,co2_threshold=?,humidity_threshold=? WHERE (label_code=? OR legacy_code=?) AND owner_id IS NULL RETURNING kit_label,label_code",
         )
-        .get(req.user.id, b.co2_threshold, b.humidity_threshold, code, code);
+        .get(
+          req.user.id,
+          b.mushroom_type || "",
+          b.co2_threshold,
+          b.humidity_threshold,
+          code,
+          code,
+        );
       if (!kit)
         return res.status(409).json({
           error:
@@ -306,6 +332,63 @@ export function createApp({
     kitAccess,
     mqttConfig,
     mqttConnect,
+  );
+  app.get("/api/workbench", auth, (req, res) => {
+    if (req.user.id !== original.id) return res.json(null);
+    res.set("Cache-Control", "no-store").json({
+      labels: db
+        .prepare("SELECT kit_label,label_code FROM kits ORDER BY kit_label")
+        .all(),
+      requests: db
+        .prepare("SELECT * FROM support_requests ORDER BY id DESC LIMIT 100")
+        .all(),
+    });
+  });
+  app.post(
+    "/api/support",
+    rateLimit({ windowMs: 3600000, limit: 6 }),
+    async (req, res) => {
+      const entry = z
+        .object({
+          email: z.string().trim().email().max(254),
+          message: z.string().trim().min(5).max(3000),
+        })
+        .parse(req.body);
+      db.prepare("INSERT INTO support_requests(email,message) VALUES(?,?)").run(
+        entry.email,
+        entry.message,
+      );
+      try {
+        if (supportMailer) await supportMailer(entry);
+        else if (
+          process.env.RESEND_API_KEY &&
+          process.env.SUPPORT_FROM &&
+          process.env.SUPPORT_TO
+        ) {
+          const result = await fetch("https://api.resend.com/emails", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: "Bearer " + process.env.RESEND_API_KEY,
+            },
+            signal: AbortSignal.timeout(8000),
+            body: JSON.stringify({
+              from: process.env.SUPPORT_FROM,
+              to: [process.env.SUPPORT_TO],
+              reply_to: entry.email,
+              subject: "Mushroom kit support request",
+              text: entry.message,
+            }),
+          });
+          if (!result.ok) throw new Error();
+        }
+      } catch {
+        console.warn(
+          "Support notification failed. Request saved in Account settings.",
+        );
+      }
+      res.status(201).json({ saved: true });
+    },
   );
   app.use("/api", (_req, res) =>
     res.status(404).json({ error: "Endpoint not found" }),
