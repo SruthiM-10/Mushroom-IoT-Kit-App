@@ -212,6 +212,20 @@ h3 {
   font-size: 18px;
   margin: 15px 0 8px;
 }
+.usb-intro {
+  display: block;
+  font-size: clamp(18px, 1.5vw, 22px);
+  line-height: 1.55;
+  color: #10372f;
+  background: #eef4ec;
+  border-left: 4px solid #244f3f;
+  padding: 18px 22px;
+  margin-top: 14px;
+}
+.usb-intro strong {
+  display: block;
+  margin-bottom: 4px;
+}
 .heading p:not(.eyebrow) {
   color: var(--muted);
   font-size: 12px;
@@ -1366,11 +1380,9 @@ hr {
   aspect-ratio: 1000/650;
 }
 .lcd-view img {
-  position: absolute;
-  width: 353%;
-  left: -166%;
-  top: -78%;
-  max-width: none;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 .guide .setup-guide p a {
   color: #10372f;

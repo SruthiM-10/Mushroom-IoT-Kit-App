@@ -4,7 +4,7 @@ import symposium from "./mushroom-cosmos.jpg";
 import portrait from "./sruthi.jpg";
 import workshop from "./workshop.jpg";
 import kitPhoto from "./kit.jpg";
-import displayPhoto from "./display.jpg";
+import displayPhoto from "./lcd.png";
 import poster from "./cosmos-poster.png";
 import {
   ResponsiveContainer,
@@ -155,10 +155,38 @@ function SystemGuide() {
     <main className="desk guide">
       <h1>How the system works</h1>
       <p>
-        Can the chamber stay above 85% humidity while the fan brings carbon
-        dioxide (CO₂) down to 800 ppm? The controller uses equations modeled in
-        MATLAB to answer that question as ventilation begins.
+        When the fan brings in fresh air, it also carries moisture out. The kit
+        anticipates that change and coordinates the fan and humidifier
+        automatically. Smaller swings mean fewer sharp drops in humidity and
+        less CO₂ buildup between air changes.
       </p>
+      <div className="guide-steps">
+        <section>
+          <h2>1. Watch the chamber</h2>
+          <p>
+            Set your humidity and CO₂ limits once. Sensors keep checking the air
+            inside and outside the chamber. Between fan cycles, the kit tracks
+            how quickly CO₂ builds up.
+          </p>
+        </section>
+        <section>
+          <h2>2. Plan each air change</h2>
+          <p>
+            When CO₂ climbs above your limit, the kit checks whether outside air
+            can help. It estimates how long the fan should run and predicts how
+            much moisture will escape before the fan stops.
+          </p>
+        </section>
+        <section>
+          <h2>3. Balance the moisture</h2>
+          <p>
+            If the forecast dips below your humidity target, the kit calculates
+            how much mist to add. It keeps checking the actual humidity and can
+            stop misting early. You can follow the readings without switching
+            either device on and off yourself.
+          </p>
+        </section>
+      </div>
       <section className="prediction">
         <div>
           <h2>Try a ventilation cycle</h2>
@@ -198,49 +226,6 @@ function SystemGuide() {
             : "The model expects humidity to stay at or above 85%. No extra mist is requested."}
         </div>
       </section>
-      <div className="guide-steps">
-        <section>
-          <h2>1. Estimate fan time</h2>
-          <p>
-            While the fan is off, the controller averages the latest CO₂ rate of
-            change with its previous estimate, giving each equal weight. Faster
-            CO₂ buildup means the fan needs more time.
-          </p>
-          <p>
-            Fan time in seconds = excess CO₂ in ppm ÷ (19.63 − CO₂ rise in ppm
-            per second).
-          </p>
-        </section>
-        <section>
-          <h2>2. Predict moisture loss</h2>
-          <p>
-            The digital twin models how humidity falls fastest at first, then
-            levels off. In the chamber experiment, the fitted curve started at
-            92.34% and approached 64.02%.
-          </p>
-          <p>
-            H(t) = 64.02 + 28.32 × e<sup>−0.008t</sup>
-          </p>
-          <p>
-            The controller locates the current humidity on this curve, then
-            advances by the fan time in seconds.
-          </p>
-        </section>
-        <section>
-          <h2>3. Calculate mist time</h2>
-          <p>
-            Warm air needs more water vapor than cool air to reach the same
-            relative humidity. The controller uses the inside temperature to
-            convert the predicted and target readings into grams of water per
-            cubic meter.
-          </p>
-          <p>
-            It divides the moisture deficit by the humidifier’s output rate to
-            estimate run time. A live reading at or above the target can stop
-            misting immediately.
-          </p>
-        </section>
-      </div>
       <h2>What does 20% less mean?</h2>
       <p>
         The comparison is with the original reactive system, which waited for
@@ -278,9 +263,10 @@ function SetupGuide() {
         <section>
           <h2>2. Set up Wi-Fi</h2>
           <p>
-            Open USB provisioning in Chrome or Edge on a computer. Follow the
-            instructions there to connect your kit and save your 2.4 GHz Wi-Fi
-            details.
+            Wi-Fi lets you monitor humidity and CO₂ inside the chamber on this
+            website from your phone or computer. Open USB provisioning in Chrome
+            or Edge on a computer. Follow the instructions there to connect your
+            kit and save your 2.4 GHz Wi-Fi details.
           </p>
           <a className="guide-link" href="#usb">
             Open USB provisioning →
@@ -496,7 +482,7 @@ function App() {
             </div>
           </section>
           <section className="intro">
-            <h2>How the kit anticipates moisture loss</h2>
+            <h2>Steadier growing conditions with less hands-on work</h2>
             <p>
               Mushrooms need fresh air, but running the fan also dries the
               chamber. A purely reactive system waits until humidity falls too
@@ -1364,7 +1350,16 @@ function Provision() {
       <Heading
         eyebrow="KIT SETUP"
         title="USB provisioning"
-        description="USB setup saves your Wi-Fi details and sensor limits directly on the kit. After setup, the kit sends readings over Wi-Fi so you can check them from your phone or computer."
+        description={
+          <span className="usb-intro">
+            <strong>
+              USB setup saves your Wi-Fi details and sensor limits directly on
+              the kit.
+            </strong>{" "}
+            After setup, the kit sends humidity and CO₂ readings over Wi-Fi so
+            you can check them on this website from your phone or computer.
+          </span>
+        }
       />
       <p>
         <a href="#setup">Setup &amp; Help — see the power and reset buttons</a>
