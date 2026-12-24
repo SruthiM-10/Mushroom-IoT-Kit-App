@@ -8,6 +8,60 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 const secret = "test-only-secret-with-at-least-32-characters";
 
+test("Developer mapping, support inbox and mushroom types", async () => {
+  let delivered;
+  const { app, db } = createApp({
+    secret,
+    mqttConfig: { kits: { KIT_06: {} } },
+    supportMailer: async (entry) => {
+      delivered = entry;
+    },
+  });
+  try {
+    const person = {
+      email: "grower@example.org",
+      password: "a-test-password-123",
+    };
+    await request(app).post("/api/auth/register").send(person).expect(201);
+    const login = async (data) =>
+      "Bearer " +
+      (await request(app).post("/api/auth/login").send(data).expect(200)).body
+        .token;
+    const owner = await login({
+        email: "admin@mushroom.edu",
+        password: "AdminPassword123!",
+      }),
+      grower = await login(person);
+    const support = { email: person.email, message: "My screen is blank." };
+    await request(app).post("/api/support").send(support).expect(201);
+    assert.deepEqual(delivered, support);
+    await request(app).get("/api/workbench").expect(401);
+    const read = async (token) =>
+      (
+        await request(app)
+          .get("/api/workbench")
+          .set("Authorization", token)
+          .expect(200)
+      ).body;
+    assert.equal(await read(grower), null);
+    const { labels, requests } = await read(owner);
+    assert.equal(requests[0].message, support.message);
+    assert.equal(labels[0].kit_label, "KIT_06");
+    await request(app)
+      .post("/api/kits")
+      .set("Authorization", grower)
+      .send({ kit_label: labels[0].label_code, mushroom_type: "Shiitake" })
+      .expect(201);
+    const kit = (
+      await request(app).get("/api/kits").set("Authorization", grower)
+    ).body[0];
+    assert.equal(kit.mushroom_type, "Shiitake");
+    assert.equal(kit.label_code, labels[0].label_code);
+    assert.deepEqual((await read(owner)).labels, labels);
+  } finally {
+    db.close();
+  }
+});
 test("Personal accounts can release and reclaim a kit with one stable label", async () => {
   const { app, db } = createApp({
     secret,
