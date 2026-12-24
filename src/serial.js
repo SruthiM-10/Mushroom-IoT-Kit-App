@@ -12,7 +12,7 @@ export class KitSerial {
   async connect() {
     if (!globalThis.isSecureContext || !navigator.serial)
       throw new Error(
-        "USB setup requires Chrome or Edge on HTTPS or localhost.",
+        "Wi-Fi setup requires Chrome or Edge on HTTPS or localhost.",
       );
     this.port = await navigator.serial.requestPort({ filters: USB_FILTERS });
     await this.port.open({ baudRate: 115200 });

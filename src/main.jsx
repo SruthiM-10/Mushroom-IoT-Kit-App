@@ -364,20 +364,19 @@ function SetupGuide() {
           <h2>2. Set up Wi-Fi</h2>
           <p>
             Wi-Fi lets you monitor humidity and CO₂ inside the chamber on this
-            website from your phone or computer. Open USB setup in Chrome or
-            Edge on a computer. Follow the instructions there to connect your
-            kit and save your 2.4 GHz Wi-Fi details.
+            website from your phone or computer. Open Wi-Fi setup in Chrome or
+            Edge on a computer. Use a USB data cable to connect the ESP32
+            microcontroller on your kit and save your 2.4 GHz Wi-Fi details.
           </p>
           <a className="guide-link" href="#usb">
-            Open USB setup →
+            Open Wi-Fi setup →
           </a>
         </section>
         <section>
           <h2>3. Start the kit</h2>
           <p>
-            After the save confirmation, select <b>Disconnect USB</b> and unplug
-            the cable. Plug the adapter into the wall and press the white power
-            button shown below.
+            After the save confirmation, unplug the cable. Plug the adapter into
+            the wall and press the white power button shown below.
           </p>
         </section>
       </div>
@@ -477,8 +476,8 @@ function SetupGuide() {
         <summary>The screen works but the website says offline</summary>
         <p>
           Check that the kit is near your 2.4 GHz Wi-Fi network. If the password
-          or network changed, repeat <a href="#usb">USB setup</a>. You can keep
-          the same kit label.
+          or network changed, repeat <a href="#usb">Wi-Fi setup</a>. You can
+          keep the same kit label.
         </p>
       </details>
       <details>
@@ -661,8 +660,9 @@ function App() {
             <div>
               <h2>About Sruthi Manoj</h2>
               <p>
-                Sruthi is a high school junior in Northern California. She has
-                six years of coding experience and enjoys exploring how
+                Sruthi Manoj is the founder of Optimal Mushroom Cultivation
+                Kits. She is a high school junior in Northern California. She
+                has six years of coding experience and enjoys exploring how
                 algorithms and data science can promote sustainability.
               </p>
               <p>
@@ -771,7 +771,7 @@ function App() {
                     href="#usb"
                     aria-current={page === "#usb" ? "page" : undefined}
                   >
-                    USB setup
+                    Wi-Fi setup
                   </a>
                 )}
                 <a
@@ -1024,7 +1024,7 @@ function MyKits({ setHasKits, setRecent }) {
             Kit {registered} is registered. Next, connect it to Wi-Fi on a
             computer.
           </strong>
-          <a href="#usb">Continue to USB setup →</a>
+          <a href="#usb">Continue to Wi-Fi setup →</a>
         </div>
       )}{" "}
       <Alert message={error} />
@@ -1418,9 +1418,19 @@ function Provision({ recent, setHasKits }) {
     [humidity, setHumidity] = useState(85),
     [connected, setConnected] = useState(false),
     [busy, setBusy] = useState(false),
-    [message, setMessage] = useState(""),
+    [saved, setSaved] = useState(false),
     [error, setError] = useState("");
   const serial = useRef(null);
+  const step = saved ? 3 : connected ? 2 : 1;
+  const titleRef = useRef(null);
+  const previousStep = useRef(step);
+  useEffect(() => {
+    if (previousStep.current !== step) {
+      previousStep.current = step;
+      titleRef.current?.focus();
+      window.scrollTo(0, 0);
+    }
+  }, [step]);
   useEffect(() => {
     api("/kits")
       .then((k) => {
@@ -1451,7 +1461,6 @@ function Provision({ recent, setHasKits }) {
       serial.current = new KitSerial(() => setConnected(false));
       await serial.current.connect();
       setConnected(true);
-      setMessage("USB connected. Your kit is ready to configure.");
     } catch (e) {
       setError(e.message);
       await serial.current?.close();
@@ -1463,7 +1472,7 @@ function Provision({ recent, setHasKits }) {
     e.preventDefault();
     setBusy(true);
     setError("");
-    setMessage("");
+
     const form = e.currentTarget;
     try {
       const b = Object.fromEntries(new FormData(form));
@@ -1480,10 +1489,9 @@ function Provision({ recent, setHasKits }) {
         },
         "CONFIG_SAVED",
       );
-      setMessage(
-        "Settings saved. Select Disconnect USB, unplug the USB cable, then reconnect the kit’s regular power and switch it on. Open My kits to check the readings.",
-      );
       form.elements.pass.value = "";
+      setSaved(true);
+      await serial.current.close();
     } catch (e) {
       setError(e.message);
     } finally {
@@ -1493,230 +1501,257 @@ function Provision({ recent, setHasKits }) {
   return (
     <>
       <Heading
-        eyebrow="KIT SETUP"
-        title="USB setup"
+        eyebrow={"Step " + step + " of 3"}
+        title="Wi-Fi setup"
         description={
           <span className="usb-intro">
             <strong>
-              USB setup saves your Wi-Fi details and sensor limits directly on
-              the kit.
+              Connect your computer to the kit’s ESP32 microcontroller with a
+              USB data cable to set up Wi-Fi.
             </strong>{" "}
+            Your Wi-Fi details and sensor limits are saved directly on the kit.
             After setup, the kit sends humidity and CO₂ readings over Wi-Fi so
             you can check them on this website from your phone or computer.
           </span>
         }
       />
-      <div className="provision-grid">
+      <div
+        className="provision-grid"
+        style={
+          step === 1
+            ? undefined
+            : {
+                gridTemplateColumns: "minmax(0, 1fr)",
+                maxWidth: "54rem",
+                marginInline: "auto",
+              }
+        }
+      >
         <section className="panel">
-          <div className="section-title">
-            <h2>
-              <span className="step">1</span> Connect your kit
-            </h2>
-            <span className={"badge " + (connected ? "green" : "")}>
-              {connected ? "Connected" : "Disconnected"}
-            </span>
-          </div>
-          <div className="power-note">
-            <strong>Turn off the kit before connecting USB.</strong>
-            <p>
-              Unplug the adapter from the wall. Leave the cord attached to the
-              board. Use only USB power during setup.
-            </p>
-          </div>
-          {!kits.length && !error && (
-            <p>
-              <a href="#kits">Register a kit</a> before connecting.
-            </p>
-          )}
-          <p>
-            Use a USB data cable. Plug the USB-C end into the small port on the
-            ESP32 board, then plug the other end into a USB-C or USB-A port on
-            your computer.
-          </p>
-          <p>
-            Close Arduino IDE and any other apps using the kit’s USB port. In
-            Chrome or Edge, select “Connect via USB”, choose the kit’s port and
-            select “Connect”.
-          </p>{" "}
-          <button
-            disabled={busy || (!connected && !kits.length)}
-            onClick={
-              connected
-                ? async () => {
-                    await serial.current?.close();
-                    setConnected(false);
-                  }
-                : connect
+          <h2 ref={titleRef} tabIndex={-1}>
+            <span className="step">{step}</span>{" "}
+            {
+              [
+                "Connect your kit",
+                "Save Wi-Fi and sensor limits",
+                "Check your readings",
+              ][step - 1]
             }
-          >
-            {connected ? "Disconnect USB" : "Connect via USB"}
-          </button>
-          <hr />
-          <h2>
-            <span className="step">2</span> Save Wi-Fi and sensor limits
           </h2>
-          <p>
-            Match the label below to the kit you plugged in. Enter your 2.4 GHz
-            Wi-Fi details and check the CO₂ maximum and humidity minimum for
-            your mushroom variety. Select “Save settings to kit” and wait for
-            confirmation.
-          </p>
           <Alert message={error} />
-          {message && (
-            <p className="success" role="status">
-              {message}
-            </p>
+          {step === 1 && (
+            <>
+              <div className="power-note">
+                <strong>Turn off the kit before connecting USB.</strong>
+                <p>
+                  Unplug the adapter from the wall. Leave the cord attached to
+                  the board. Use only USB power during setup.
+                </p>
+              </div>
+              {!kits.length && !error && (
+                <p>
+                  <a href="#kits">Register a kit</a> before connecting.
+                </p>
+              )}
+              <p>
+                Use a USB data cable. Plug the USB-C end into the small port on
+                the ESP32 board, then plug the other end into a USB-C or USB-A
+                port on your computer.
+              </p>
+              <p>
+                Close Arduino IDE and any other apps using the kit’s USB port.
+                In Chrome or Edge, select “Connect via USB”, choose the kit’s
+                port and select “Connect”.
+              </p>{" "}
+              <button disabled={busy || !kits.length} onClick={connect}>
+                {busy ? "Connecting…" : "Connect via USB"}
+              </button>
+            </>
           )}
-          <MarginNote />
-          <form onSubmit={configure}>
-            <Field label="Registered kit label">
-              <select
-                value={kit}
-                onChange={(e) => setKit(e.target.value)}
-                required
-                disabled={busy}
-              >
-                <option value="">Select a kit</option>
-                {kits.map((k) => (
-                  <option key={k.id} value={k.kit_label}>
-                    {k.label_code} {k.mushroom_type}
-                  </option>
-                ))}
-              </select>
-            </Field>
-            <Field
-              label="Wi-Fi network (2.4 GHz)"
-              name="ssid"
-              maxLength={32}
-              required
-              autoComplete="off"
-            />
-            <Field
-              label="Wi-Fi password"
-              name="pass"
-              type="password"
-              maxLength={63}
-              autoComplete="off"
-            />
-            <div className="form-row">
-              <Field
-                label="CO₂ maximum (ppm)"
-                type="number"
-                min={250}
-                max={10000}
-                value={co2}
-                onChange={(e) => setCo2(e.target.value)}
-                required
-              />
-              <Field
-                label="Humidity minimum (%)"
-                type="number"
-                min={1}
-                max={100}
-                step="0.1"
-                value={humidity}
-                onChange={(e) => setHumidity(e.target.value)}
-                required
-              />
-            </div>
-            <button className="primary" disabled={!connected || !kit || busy}>
-              {busy ? "Working…" : "Save settings to kit"}
-            </button>
-          </form>
-          <hr />
-          <h2>
-            <span className="step">3</span> Check your readings
-          </h2>
-          <p>
-            After the settings are saved, select “Disconnect USB” above and
-            unplug the cable. Reconnect the regular power supply, turn the kit
-            on, and wait 1–2 minutes for the display to show readings. The fan
-            and humidifier start as needed. Open <a href="#kits">My kits</a> to
-            see live readings.
-          </p>
-        </section>
-        <aside className="panel cable">
-          <h2>Which port do I use?</h2>
-          <div className="board-view">
-            <img
-              src={kitPhoto}
-              alt="Small USB-C socket between the two buttons on the black ESP32 board"
-            />
-            <svg aria-hidden="true" viewBox="0 0 1000 650">
-              <rect
-                x="215"
-                y="16"
-                width="284"
-                height="78"
-                rx="12"
-                fill="#10372f"
-              />
-              <text
-                x="357"
-                y="70"
-                fill="white"
-                fontSize="45"
-                textAnchor="middle"
-              >
-                USB-C
-              </text>
-              <path
-                d="M357 94V200 M333 174L357 200L381 174"
-                stroke="white"
-                strokeWidth="22"
-                fill="none"
-              />
-              <path
-                d="M357 94V200 M333 174L357 200L381 174"
-                stroke="#ae370b"
-                strokeWidth="11"
-                fill="none"
-              />
-            </svg>
-          </div>
-          <p>
-            Use the small socket shown above. The larger rectangular socket on
-            the power board is not for setup.
-          </p>
-          <svg
-            viewBox="0 0 420 155"
-            role="img"
-            aria-label="USB-C to USB-C or USB-C to USB-A data cable"
-          >
-            <g fill="none" stroke="#244f3f" strokeWidth="7">
-              <path d="M88 40H320M88 114H320" />
-            </g>
-            <g fill="#dfeae1" stroke="#244f3f" strokeWidth="3">
-              {[40, 114].map((y) => (
-                <g key={y}>
-                  <rect x="12" y={y - 10} width="43" height="20" rx="9" />
-                  <rect x="44" y={y - 19} width="60" height="38" rx="9" />
-                  <rect
-                    x="362"
-                    y={y - (y === 40 ? 10 : 15)}
-                    width="44"
-                    height={y === 40 ? 20 : 30}
-                    rx={y === 40 ? 9 : 1}
+          {step === 2 && (
+            <>
+              <p role="status" className="success">
+                USB connected. Keep the cable plugged in while saving.
+              </p>
+              <p>
+                Match the label below to the kit you plugged in. Enter your 2.4
+                GHz Wi-Fi details and check the CO₂ maximum and humidity minimum
+                for your mushroom variety. Select “Save settings to kit” and
+                wait for confirmation.
+              </p>
+              <MarginNote />
+              <form onSubmit={configure}>
+                <Field label="Registered kit label">
+                  <select
+                    value={kit}
+                    onChange={(e) => setKit(e.target.value)}
+                    required
+                    disabled={busy}
+                  >
+                    <option value="">Select a kit</option>
+                    {kits.map((k) => (
+                      <option key={k.id} value={k.kit_label}>
+                        {k.label_code} {k.mushroom_type}
+                      </option>
+                    ))}
+                  </select>
+                </Field>
+                <Field
+                  label="Wi-Fi network (2.4 GHz)"
+                  name="ssid"
+                  maxLength={32}
+                  required
+                  autoComplete="off"
+                />
+                <Field
+                  label="Wi-Fi password"
+                  name="pass"
+                  type="password"
+                  maxLength={63}
+                  autoComplete="off"
+                />
+                <div className="form-row">
+                  <Field
+                    label="CO₂ maximum (ppm)"
+                    type="number"
+                    min={250}
+                    max={10000}
+                    value={co2}
+                    onChange={(e) => setCo2(e.target.value)}
+                    required
                   />
-                  <rect x="310" y={y - 19} width="60" height="38" rx="9" />
-                </g>
-              ))}
-            </g>
-            <g fill="#10372f" fontSize="17" textAnchor="middle">
-              <text x="210" y="29">
-                USB-C to USB-C
-              </text>
-              <text x="210" y="102">
-                USB-C to USB-A
-              </text>
-            </g>
-          </svg>
-          <p>
-            Choose the end that fits your computer. A charging-only cable won’t
-            work.
-          </p>
-          <a href="#setup">Setup &amp; Help</a>
-        </aside>{" "}
+                  <Field
+                    label="Humidity minimum (%)"
+                    type="number"
+                    min={1}
+                    max={100}
+                    step="0.1"
+                    value={humidity}
+                    onChange={(e) => setHumidity(e.target.value)}
+                    required
+                  />
+                </div>
+                <button
+                  className="primary"
+                  disabled={!connected || !kit || busy}
+                >
+                  {busy ? "Working…" : "Save settings to kit"}
+                </button>
+              </form>
+              <button
+                disabled={busy}
+                onClick={async () => {
+                  setBusy(true);
+                  setError("");
+                  try {
+                    await serial.current.close();
+                  } finally {
+                    setBusy(false);
+                  }
+                }}
+              >
+                Disconnect USB and go back
+              </button>
+            </>
+          )}
+          {step === 3 && (
+            <>
+              <p className="success" role="status">
+                Settings saved to the kit.
+              </p>
+              <p>
+                Unplug the USB cable. Reconnect the regular power supply, turn
+                the kit on, and wait 1–2 minutes for the display to show
+                readings. The fan and humidifier start as needed. Open{" "}
+                <a href="#kits">My kits</a> to see live readings.
+              </p>
+            </>
+          )}
+        </section>
+        {step === 1 && (
+          <aside className="panel cable">
+            <h2>Which port do I use?</h2>
+            <div className="board-view">
+              <img
+                src={kitPhoto}
+                alt="Small USB-C socket between the two buttons on the black ESP32 board"
+              />
+              <svg aria-hidden="true" viewBox="0 0 1000 650">
+                <rect
+                  x="215"
+                  y="16"
+                  width="284"
+                  height="78"
+                  rx="12"
+                  fill="#10372f"
+                />
+                <text
+                  x="357"
+                  y="70"
+                  fill="white"
+                  fontSize="45"
+                  textAnchor="middle"
+                >
+                  USB-C
+                </text>
+                <path
+                  d="M357 94V200 M333 174L357 200L381 174"
+                  stroke="white"
+                  strokeWidth="22"
+                  fill="none"
+                />
+                <path
+                  d="M357 94V200 M333 174L357 200L381 174"
+                  stroke="#ae370b"
+                  strokeWidth="11"
+                  fill="none"
+                />
+              </svg>
+            </div>
+            <p>
+              Use the small socket shown above. The larger rectangular socket on
+              the power board is not for setup.
+            </p>
+            <svg
+              viewBox="0 0 420 155"
+              role="img"
+              aria-label="USB-C to USB-C or USB-C to USB-A data cable"
+            >
+              <g fill="none" stroke="#244f3f" strokeWidth="7">
+                <path d="M88 40H320M88 114H320" />
+              </g>
+              <g fill="#dfeae1" stroke="#244f3f" strokeWidth="3">
+                {[40, 114].map((y) => (
+                  <g key={y}>
+                    <rect x="12" y={y - 10} width="43" height="20" rx="9" />
+                    <rect x="44" y={y - 19} width="60" height="38" rx="9" />
+                    <rect
+                      x="362"
+                      y={y - (y === 40 ? 10 : 15)}
+                      width="44"
+                      height={y === 40 ? 20 : 30}
+                      rx={y === 40 ? 9 : 1}
+                    />
+                    <rect x="310" y={y - 19} width="60" height="38" rx="9" />
+                  </g>
+                ))}
+              </g>
+              <g fill="#10372f" fontSize="17" textAnchor="middle">
+                <text x="210" y="29">
+                  USB-C to USB-C
+                </text>
+                <text x="210" y="102">
+                  USB-C to USB-A
+                </text>
+              </g>
+            </svg>
+            <p>
+              Choose the end that fits your computer. A charging-only cable
+              won’t work.
+            </p>
+            <a href="#setup">Setup &amp; Help</a>
+          </aside>
+        )}
       </div>
     </>
   );
