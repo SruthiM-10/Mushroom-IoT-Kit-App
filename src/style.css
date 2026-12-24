@@ -1010,13 +1010,12 @@ hr {
 .story,
 .entry,
 .desk {
-  width: min(90%, 1100px);
+  width: 90%;
   margin: auto;
   padding: 50px 0;
 }
 .intro {
   text-align: center;
-  max-width: 740px;
 }
 .intro h2,
 .entry h1,
@@ -1036,18 +1035,11 @@ hr {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 7%;
-  padding: 50px max(6%, (100% - 1020px)/2);
+  padding: 50px 5%;
 }
 .targets h3 {
   font-size: 26px;
   margin: 0 0 12px;
-}
-.intro {
-  max-width: 1000px;
-}
-.intro > p {
-  max-width: 700px;
-  margin-inline: auto;
 }
 .story section {
   display: grid;
@@ -1096,7 +1088,9 @@ hr {
 .grow-results strong {
   display: block;
   color: #10372f;
-  font: 400 64px/1.2 Georgia, serif;
+  font:
+    400 64px/1.2 Georgia,
+    serif;
   margin-bottom: 6px;
 }
 .story h2 {
@@ -1116,7 +1110,8 @@ hr {
   font-size: 15px;
   line-height: 1.6;
 }
-.story a, .intro a {
+.story a,
+.intro a {
   color: #10372f;
   text-decoration: underline;
   text-underline-offset: 3px;
@@ -1128,10 +1123,89 @@ hr {
   margin-bottom: 0;
 }
 .entry {
-  max-width: 410px;
+  display: grid;
+  grid-template-columns: 1.2fr 1fr;
+  align-items: center;
+  gap: 6%;
+  width: 100%;
   padding: 16px 0;
 }
+.entry img {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 2;
+  object-fit: cover;
+  margin-top: 20px;
+}
+.entry .panel {
+  padding: clamp(20px, 4vw, 72px);
+  min-width: 0;
+}
+.setup-guide,
+.power-note {
+  background: #e5efe6;
+  padding: 22px;
+  margin: 0 0 26px;
+  border-radius: 8px;
+  font-size: 16px;
+  line-height: 1.5;
+}
+.setup-guide {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+.setup-guide p,
+.power-note p {
+  margin: 4px 0 0;
+}
+.power-note {
+  background: #fff3da;
+  color: #5b3708;
+  border-left: 5px solid #b06a07;
+}
+.setup-guide strong,
+.power-note strong {
+  font-size: 19px;
+}
+.desk .provision-grid p {
+  font-size: 16px;
+  line-height: 1.55;
+}
+.desk .provision-grid h2 {
+  font-size: 21px;
+}
+.desk .provision-grid a,
+.desk p a {
+  color: var(--green);
+  text-decoration: underline;
+}
+.tools a,
+.setup-guide a {
+  display: block;
+  padding: 13px 18px;
+  border: 1px solid #9db8aa;
+  border-radius: 6px;
+  font-size: 16px;
+  background: white;
+  text-align: center;
+  text-decoration: none;
+  font-weight: bold;
+}
+.tools a[aria-current],
+.setup-guide a {
+  background: #10372f;
+  color: white;
+  border-color: #10372f;
+}
+.tools a[href="#usb"]:not([aria-current]) {
+  background: #e5efe6;
+  border-color: #244f3f;
+}
 .tools {
+  gap: 10px;
   padding-bottom: 20px;
   border-bottom: 1px solid var(--border);
   margin-bottom: 34px;
@@ -1167,6 +1241,32 @@ hr {
     serif;
 }
 @media (max-width: 700px) {
+  .entry {
+    grid-template-columns: 100%;
+    gap: 16px;
+  }
+  .entry img {
+    display: none;
+  }
+  .desk .tools {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .desk .tools a {
+    font-size: 14px;
+    padding: 12px 4px;
+  }
+  .tools a:last-of-type,
+  .tools span {
+    grid-column: 1/-1;
+  }
+  .desk .fleet-grid {
+    grid-template-columns: 1fr;
+  }
+  .provision-grid .section-title {
+    flex-wrap: wrap;
+  }
   .mast,
   .mast.over {
     position: static;

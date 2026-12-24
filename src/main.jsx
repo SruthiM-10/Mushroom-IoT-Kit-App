@@ -27,11 +27,9 @@ async function api(url, options = {}) {
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
     },
   });
-  const data = await response
-    .json()
-    .catch(() => ({
-      error: "The service is temporarily unavailable. Please try again.",
-    }));
+  const data = await response.json().catch(() => ({
+    error: "The service is temporarily unavailable. Please try again.",
+  }));
   if (!response.ok) {
     if (response.status === 401 && url !== "/auth/login")
       window.dispatchEvent(new Event("session-expired"));
@@ -213,18 +211,28 @@ function App() {
           <section className="intro">
             <h2>Inside the growing chamber</h2>
             <p>
-              Mushrooms need both fresh air and moisture. The kit
-              measures the air around your mushrooms and sends the readings over
-              Wi-Fi. You can check them from your phone or computer.
+              Mushrooms need both fresh air and moisture. The kit measures the
+              air around your mushrooms and sends the readings over Wi-Fi. You
+              can check them from your phone or computer.
             </p>
             <div className="grow-results">
               <div>
-                <h3><strong>20%</strong> less energy used</h3>
-                <p>The system calculates how long the fan and humidifier need to run, cutting their combined energy use by one fifth.</p>
+                <h3>
+                  <strong>20%</strong> less energy used
+                </h3>
+                <p>
+                  The system calculates how long the fan and humidifier need to
+                  run, cutting their combined energy use by one fifth.
+                </p>
               </div>
               <div>
-                <h3><strong>80%+</strong> smaller swings in humidity and CO₂</h3>
-                <p>By predicting how much moisture the fan will remove, the system keeps both readings closer to their targets.</p>
+                <h3>
+                  <strong>80%+</strong> smaller swings in humidity and CO₂
+                </h3>
+                <p>
+                  By predicting how much moisture the fan will remove, the
+                  system keeps both readings closer to their targets.
+                </p>
               </div>
             </div>
             <a href="#about">How the system works</a>
@@ -252,54 +260,85 @@ function App() {
           <section>
             <div>
               <h2>About Sruthi Manoj</h2>
-              <p>Sruthi is a high school junior in Northern California. She has six years of coding experience and enjoys exploring how algorithms and data science can promote sustainability.</p>
-              <p>She advocates for the environment with Silicon Valley Climate Youth Action. In her free time, she enjoys reading, playing the violin, and biking with her family.</p>
+              <p>
+                Sruthi is a high school junior in Northern California. She has
+                six years of coding experience and enjoys exploring how
+                algorithms and data science can promote sustainability.
+              </p>
+              <p>
+                She advocates for the environment with Silicon Valley Climate
+                Youth Action. In her free time, she enjoys reading, playing the
+                violin, and biking with her family.
+              </p>
             </div>
-            <img src={portrait} width="512" height="305" alt="Sruthi Manoj on a rocky coastline" />
+            <img
+              src={portrait}
+              width="512"
+              height="305"
+              alt="Sruthi Manoj on a rocky coastline"
+            />
           </section>
           <section>
-          <div>
-          <h2>How the kits began</h2>
-          <p>
-            During the COSMOS program at UC Merced, Sruthi and Nikita Das
-            spent two weeks growing blue oyster mushrooms. They faced a challenge.
-            Running the fan lowered CO₂ levels but also drew moisture out of
-            the chamber. How could they keep the air fresh without drying out the mushrooms?
-          </p>
-          <p>
-            Sruthi developed a feedback control system using a digital twin, a
-            computer model of the growing chamber. It used sensor readings to
-            calculate how long to run the fan, predict how much humidity would
-            drop, and decide how long to run the humidifier.
-          </p>
-          <p>
-            The system cut the fan and humidifier’s combined energy use by <strong>20%</strong> and
-            reduced fluctuations in humidity and CO₂ by <strong>more than 80%</strong>.
-          </p>
-          </div>
-          <figure>
-            <img src={symposium} width="1500" height="1125" alt="Presenting the mushroom chamber project at UC Merced COSMOS" />
-            <figcaption>
-              Sruthi and Nikita presented their work at the COSMOS symposium on August 1.{" "}
-              <a href={poster}>View the full research poster</a>
-            </figcaption>
-          </figure>
+            <div>
+              <h2>How the kits began</h2>
+              <p>
+                During the COSMOS program at UC Merced, Sruthi and Nikita Das
+                spent two weeks growing blue oyster mushrooms. They faced a
+                challenge. Running the fan lowered CO₂ levels but also drew
+                moisture out of the chamber. How could they keep the air fresh
+                without drying out the mushrooms?
+              </p>
+              <p>
+                Sruthi developed a feedback control system using a digital twin,
+                a computer model of the growing chamber. It used sensor readings
+                to calculate how long to run the fan, predict how much humidity
+                would drop, and decide how long to run the humidifier.
+              </p>
+              <p>
+                The system cut the fan and humidifier’s combined energy use by{" "}
+                <strong>20%</strong> and reduced fluctuations in humidity and
+                CO₂ by <strong>more than 80%</strong>.
+              </p>
+            </div>
+            <figure>
+              <img
+                src={symposium}
+                width="1500"
+                height="1125"
+                alt="Presenting the mushroom chamber project at UC Merced COSMOS"
+              />
+              <figcaption>
+                Sruthi and Nikita presented their work at the COSMOS symposium
+                on August 1. <a href={poster}>View the full research poster</a>
+              </figcaption>
+            </figure>
           </section>
           <section>
-          <div>
-          <h2>From the lab to the classroom</h2>
-          <p>
-            Sruthi turned the prototype into a mushroom cultivation kit and led
-            workshops for eighth graders. Students wired the circuits themselves.
-            With the kit, they can watch the humidity and CO₂ graphs change
-            when the fan turns on and see how the two readings are connected.
-          </p>
-          <a href="#kits">View kits</a>
-          </div>
-          <figure>
-            <img src={workshop} width="1600" height="1200" loading="lazy" alt="Students assembling the kit’s circuitry during a workshop" />
-            <figcaption><a href="https://sruthi-maker-portfolio.netlify.app/mushroom">See more workshop photos in Sruthi’s portfolio</a></figcaption>
-          </figure>
+            <div>
+              <h2>From the lab to the classroom</h2>
+              <p>
+                Sruthi turned the prototype into a mushroom cultivation kit and
+                led workshops for eighth graders. Students wired the circuits
+                themselves. With the kit, they can watch the humidity and CO₂
+                graphs change when the fan turns on and see how the two readings
+                are connected.
+              </p>
+              <a href="#kits">View kits</a>
+            </div>
+            <figure>
+              <img
+                src={workshop}
+                width="1600"
+                height="1200"
+                loading="lazy"
+                alt="Students assembling the kit’s circuitry during a workshop"
+              />
+              <figcaption>
+                <a href="https://sruthi-maker-portfolio.netlify.app/mushroom">
+                  See more workshop photos in Sruthi’s portfolio
+                </a>
+              </figcaption>
+            </figure>
           </section>
         </main>
       ) : (
@@ -315,12 +354,29 @@ function App() {
             />
           ) : (
             <>
-              <div className="tools">
-                <a href="#kits">My kits</a>
-                <a href="#usb">USB provisioning</a>
-                <a href="#account">Account settings</a>
+              <nav className="tools" aria-label="Kit tools">
+                <a
+                  href="#kits"
+                  aria-current={
+                    !["#usb", "#account"].includes(page) ? "page" : undefined
+                  }
+                >
+                  My kits
+                </a>
+                <a
+                  href="#usb"
+                  aria-current={page === "#usb" ? "page" : undefined}
+                >
+                  USB provisioning
+                </a>
+                <a
+                  href="#account"
+                  aria-current={page === "#account" ? "page" : undefined}
+                >
+                  Account settings
+                </a>
                 <span>{user.email}</span>
-              </div>
+              </nav>
               {page === "#usb" ? (
                 <Provision />
               ) : page === "#account" ? (
@@ -372,44 +428,54 @@ function Auth({ onLogin }) {
   }
   return (
     <section className="entry">
-      <h1>{create ? "Create account" : "Sign in"}</h1>
-      <p>
-        {create
-          ? "Use your email to set up a personal account."
-          : "Sign in to check on your connected kits."}
-      </p>
-      <Alert message={error} />
-      <form onSubmit={submit} key={String(create)}>
-        <Field
-          label="Email address"
-          type="email"
-          name="email"
-          autoComplete="username"
-          required
+      <div>
+        <h1>{create ? "Create account" : "Sign in"}</h1>
+        <p>
+          {create
+            ? "Use your email to set up a personal account."
+            : "Sign in to check on your connected kits."}
+        </p>
+        <img
+          src={workshop}
+          width="1600"
+          height="1200"
+          alt="Students assembling a mushroom kit"
         />
-        <Field
-          label={create ? "Password (at least 12 characters)" : "Password"}
-          name="password"
-          type="password"
-          minLength={create ? 12 : 1}
-          maxLength={72}
-          autoComplete={create ? "new-password" : "current-password"}
-          required
-        />
-        <button disabled={busy} className="primary">
-          {busy ? "Please wait…" : create ? "Create account" : "Sign in"}
+      </div>
+      <div className="panel">
+        <Alert message={error} />
+        <form onSubmit={submit} key={String(create)}>
+          <Field
+            label="Email address"
+            type="email"
+            name="email"
+            autoComplete="username"
+            required
+          />
+          <Field
+            label={create ? "Password (at least 12 characters)" : "Password"}
+            name="password"
+            type="password"
+            minLength={create ? 12 : 1}
+            maxLength={72}
+            autoComplete={create ? "new-password" : "current-password"}
+            required
+          />
+          <button disabled={busy} className="primary">
+            {busy ? "Please wait…" : create ? "Create account" : "Sign in"}
+          </button>
+        </form>
+        <button
+          className="text-button"
+          disabled={busy}
+          onClick={() => {
+            setCreate(!create);
+            setError("");
+          }}
+        >
+          {create ? "Already have an account? Sign in" : "Create an account"}
         </button>
-      </form>
-      <button
-        className="text-button"
-        disabled={busy}
-        onClick={() => {
-          setCreate(!create);
-          setError("");
-        }}
-      >
-        {create ? "Already have an account? Sign in" : "Create an account"}
-      </button>
+      </div>
     </section>
   );
 }
@@ -521,6 +587,16 @@ function MyKits() {
           {create ? "Cancel" : "Register a kit"}
         </button>
       </Heading>
+      <div className="setup-guide">
+        <div>
+          <strong>Setting up a kit?</strong>
+          <p>
+            First register the label on your kit. Then use USB provisioning on a
+            computer to connect it to Wi-Fi.
+          </p>
+        </div>
+        <a href="#usb">Go to USB provisioning →</a>
+      </div>
       <Alert message={error} />
       {released && (
         <p role="status" className="success">
@@ -569,10 +645,12 @@ function MyKits() {
           }}
         >
           <Field
-            label="Kit label"
+            label="Kit label (4 letters or numbers)"
             name="kit_label"
-            placeholder="XXXX-XXXX-XXXX-XXXX"
-            pattern="[A-Za-z0-9_-]{1,48}"
+            placeholder="e.g. K7M2"
+            autoCapitalize="characters"
+            pattern="[A-Za-z0-9]{4}|([A-Fa-f0-9]{4}-?){3}[A-Fa-f0-9]{4}"
+            title="Enter four letters or numbers. Older printed labels also work."
             required
           />
           <Field
@@ -609,7 +687,8 @@ function MyKits() {
         <div className="panel empty">
           <h3>No kits registered</h3>
           <p>
-            Register a label, then provision its Wi-Fi and thresholds over USB.
+            Select “Register a kit” above and enter the four characters on your
+            kit. Older printed labels also work.
           </p>
         </div>
       ) : (
@@ -922,7 +1001,7 @@ function Provision() {
     api("/kits")
       .then((k) => {
         setKits(k);
-        setKit(k[0]?.kit_label || "");
+        setKit(k.length === 1 ? k[0].kit_label : "");
       })
       .catch((e) => setError(e.message));
     return () => {
@@ -974,7 +1053,7 @@ function Provision() {
         "CONFIG_SAVED",
       );
       setMessage(
-        "Configuration saved to your kit. It is reconnecting to Wi-Fi.",
+        "Settings saved. Select Disconnect USB, unplug the USB cable, then reconnect the kit’s regular power and switch it on. Open My kits to check the readings.",
       );
       form.elements.pass.value = "";
     } catch (e) {
@@ -988,8 +1067,22 @@ function Provision() {
       <Heading
         eyebrow="KIT SETUP"
         title="USB provisioning"
-        description="Connect your ESP32 by USB to configure Wi-Fi and sensor thresholds."
+        description="USB setup saves your Wi-Fi details and sensor limits directly on the kit. After setup, the kit sends readings over Wi-Fi so you can check them from your phone or computer."
       />
+      <div className="power-note">
+        <strong>TURN OFF the kit before plugging in USB.</strong>
+        <p>
+          Disconnect the kit’s regular power supply. Use only USB power during
+          setup to protect the kit and your computer. Unplug USB before
+          restoring regular power.
+        </p>
+      </div>
+      {!kits.length && !error && (
+        <p>
+          Don’t see a kit? Register its label in <a href="#kits">My kits</a>{" "}
+          first.
+        </p>
+      )}
       <div className="provision-grid">
         <section className="panel">
           <div className="section-title">
@@ -1001,11 +1094,13 @@ function Provision() {
             </span>
           </div>
           <p>
-            Use a data-capable USB cable. Close Arduino Serial Monitor before
-            connecting.
+            Open this page in Chrome or Edge on a computer. With the kit’s
+            regular power disconnected, plug it into the computer using a USB
+            data cable. Select “Connect via USB”, choose the kit’s port, then
+            select “Connect”.
           </p>
           <button
-            disabled={busy}
+            disabled={busy || (!connected && !kits.length)}
             onClick={
               connected
                 ? async () => {
@@ -1017,13 +1112,15 @@ function Provision() {
           >
             {connected ? "Disconnect USB" : "Connect via USB"}
           </button>
-          <small className="muted block">
-            115200 baud · CP210x, CH340, and Espressif USB devices
-          </small>
           <hr />
           <h2>
-            <span className="step">2</span> Configure growing conditions
+            <span className="step">2</span> Save Wi-Fi and sensor limits
           </h2>
+          <p>
+            Match the label below to the kit you plugged in. Enter your 2.4 GHz
+            Wi-Fi details and keep the default limits unless you want to change
+            them. Select “Save settings to kit” and wait for confirmation.
+          </p>
           <Alert message={error} />
           {message && (
             <p className="success" role="status">
@@ -1040,7 +1137,9 @@ function Provision() {
               >
                 <option value="">Select a kit</option>
                 {kits.map((k) => (
-                  <option key={k.id}>{k.kit_label}</option>
+                  <option key={k.id} value={k.kit_label}>
+                    {k.label_code} · {k.kit_label}
+                  </option>
                 ))}
               </select>
             </Field>
@@ -1080,10 +1179,18 @@ function Provision() {
               />
             </div>
             <button className="primary" disabled={!connected || !kit || busy}>
-              {busy ? "Working…" : "Flash Configuration to Kit →"}
+              {busy ? "Working…" : "Save settings to kit"}
             </button>
-            <small>Writes persistent settings to installed firmware.</small>
           </form>
+          <hr />
+          <h2>
+            <span className="step">3</span> Check your readings
+          </h2>
+          <p>
+            After the settings are saved, select “Disconnect USB” above and
+            unplug the cable. Reconnect the regular power supply, turn the kit
+            on, and open <a href="#kits">My kits</a> to see live readings.
+          </p>
         </section>
         <section className="grow-note">
           <span className="eyebrow">DEFAULT THRESHOLDS</span>
