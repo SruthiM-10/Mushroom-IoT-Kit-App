@@ -7,7 +7,8 @@ import { DatabaseSync } from "node:sqlite";
 import { z } from "zod";
 import { mkdirSync } from "node:fs";
 import path from "node:path";
-import { classAccess } from "./classes.js";
+import { randomBytes } from "node:crypto";
+import { attachStreams } from "./classes.js";
 
 const label = z.string().regex(/^[A-Za-z0-9_-]{1,48}$/);
 const thresholds = {
@@ -18,9 +19,6 @@ const publicUser = (u) => ({
   id: u.id,
   name: u.name,
   email: u.email,
-  role: u.role,
-  is_approved: !!u.is_approved,
-  assigned_kit_label: u.assigned_kit_label,
 });
 export function createApp({
   databasePath = ":memory:",
@@ -52,7 +50,42 @@ export function createApp({
       adminEmail.toLowerCase(),
       bcrypt.hashSync(adminPassword, 12),
     );
-  const classes = classAccess(db, secret, mqttConfig, mqttConnect);
+  // Backfill only once. A released kit must stay released after restarts.
+  if (
+    !db
+      .prepare("PRAGMA table_info(kits)")
+      .all()
+      .some((c) => c.name === "owner_id")
+  ) {
+    db.exec(`BEGIN IMMEDIATE;
+    ALTER TABLE kits ADD COLUMN owner_id INTEGER REFERENCES users(id);
+    ALTER TABLE kits ADD COLUMN label_code TEXT;
+    ALTER TABLE kits ADD COLUMN issued INTEGER DEFAULT 0;
+    CREATE UNIQUE INDEX kit_codes ON kits(label_code);
+    UPDATE kits SET owner_id=registered_by;
+    CREATE INDEX kits_by_owner ON kits(owner_id);
+    COMMIT;`);
+  }
+  // Generate once per physical kit. Keep MQTT topic names independent of registration labels.
+  const original = db
+    .prepare("SELECT id FROM users WHERE role='admin' ORDER BY id LIMIT 1")
+    .get();
+  for (const kit of Object.keys(mqttConfig.kits || {})) {
+    if (label.safeParse(kit).success)
+      db.prepare(
+        "INSERT OR IGNORE INTO kits(kit_label,registered_by) VALUES(?,?)",
+      ).run(kit, original.id);
+  }
+  for (const { id } of db
+    .prepare("SELECT id FROM kits WHERE label_code IS NULL")
+    .all()) {
+    const code = randomBytes(8)
+      .toString("hex")
+      .toUpperCase()
+      .match(/.{4}/g)
+      .join("-");
+    db.prepare("UPDATE kits SET label_code=? WHERE id=?").run(code, id);
+  }
   const app = express();
   // Enable only for a deployment with this known number of reverse proxies.
   app.set("trust proxy", trustProxy);
@@ -78,12 +111,7 @@ export function createApp({
     res.json({ status: "ok" });
   });
   app.use(
-    [
-      "/api/auth/login",
-      "/api/auth/class",
-      "/api/auth/register",
-      "/api/auth/password",
-    ],
+    ["/api/auth/login", "/api/auth/register", "/api/auth/password"],
     rateLimit({
       windowMs: 15 * 60 * 1000,
       limit: 50,
@@ -103,46 +131,49 @@ export function createApp({
         },
       );
       req.authExpiresAt = token.exp * 1000;
-      if (token.kind === "class") {
-        const c = classes.lookup(token.sub, token.version);
-        if (!c) throw new Error();
-        req.user = classes.identity(c);
-        req.classVersion = token.version;
-      } else {
-        req.user = db.prepare("SELECT * FROM users WHERE id=?").get(token.sub);
-        if (
-          !req.user ||
-          req.user.role !== "admin" ||
-          req.user.token_version !== token.version
-        )
-          throw new Error();
-      }
+      if (token.kind !== "personal") throw new Error();
+      req.user = db.prepare("SELECT * FROM users WHERE id=?").get(token.sub);
+      if (!req.user || req.user.token_version !== token.version)
+        throw new Error();
       next();
     } catch {
       res.status(401).json({ error: "Please sign in again" });
     }
   };
-  const admin = (req, res, next) =>
-    req.user.role === "admin"
-      ? next()
-      : res.status(403).json({ error: "Admin access required" });
+  const columns =
+    "id,label_code,kit_label,co2_threshold,humidity_threshold,created_at";
   const kitAccess = (req, res, next) => {
-    if (!label.safeParse(req.params.label).success)
-      return res.status(400).json({ error: "Invalid kit label" });
     req.kit = db
-      .prepare("SELECT * FROM kits WHERE kit_label=?")
-      .get(req.params.label);
-    if (
-      req.user.role !== "admin" &&
-      (!req.kit || req.kit.class_id !== req.user.class_id)
-    )
-      return res.status(403).json({ error: "This kit is not in your class" });
-    if (!req.kit) return res.status(404).json({ error: "Kit not found" });
+      .prepare(
+        "SELECT " + columns + " FROM kits WHERE kit_label=? AND owner_id=?",
+      )
+      .get(req.params.label, req.user.id);
+    if (!req.kit)
+      return res
+        .status(404)
+        .json({ error: "This kit is not on your account." });
     next();
   };
-  app.post("/api/auth/register", (_req, res) =>
-    res.status(410).json({ error: "Use your class code to view kits." }),
-  );
+  const password = z
+    .string()
+    .min(12)
+    .max(72)
+    .refine((s) => Buffer.byteLength(s) <= 72);
+  app.post("/api/auth/register", async (req, res) => {
+    const b = z.object({ email: z.email().max(254), password }).parse(req.body);
+    const email = b.email.toLowerCase();
+    // Legacy role is required by the original SQLite schema and grants no privileges.
+    const result = db
+      .prepare(
+        "INSERT INTO users(name,email,password_hash,role,is_approved) VALUES(?,?,?,'student',1) ON CONFLICT(email) DO NOTHING",
+      )
+      .run(email, email, await bcrypt.hash(b.password, 12));
+    if (!result.changes)
+      return res
+        .status(409)
+        .json({ error: "This email already has an account. Sign in instead." });
+    res.status(201).json({ email });
+  });
   app.post("/api/auth/login", async (req, res) => {
     const b = z
       .object({
@@ -153,12 +184,8 @@ export function createApp({
     const u = db.prepare("SELECT * FROM users WHERE email=?").get(b.email);
     if (!u || !(await bcrypt.compare(b.password, u.password_hash)))
       return res.status(401).json({ error: "Invalid email or password" });
-    if (u.role !== "admin")
-      return res
-        .status(403)
-        .json({ error: "Use your class code to view kits." });
     res.json({
-      token: jwt.sign({ version: u.token_version }, secret, {
+      token: jwt.sign({ kind: "personal", version: u.token_version }, secret, {
         algorithm: "HS256",
         subject: String(u.id),
         expiresIn: "2h",
@@ -168,14 +195,12 @@ export function createApp({
       user: publicUser(u),
     });
   });
-  app.get("/api/auth/me", auth, (req, res) =>
-    res.json(req.user.role === "class" ? req.user : publicUser(req.user)),
-  );
-  app.post("/api/auth/password", auth, admin, async (req, res) => {
+  app.get("/api/auth/me", auth, (req, res) => res.json(publicUser(req.user)));
+  app.post("/api/auth/password", auth, async (req, res) => {
     const b = z
       .object({
         currentPassword: z.string().max(72),
-        newPassword: z.string().min(12).max(72),
+        newPassword: password,
       })
       .parse(req.body);
     if (!(await bcrypt.compare(b.currentPassword, req.user.password_hash)))
@@ -185,106 +210,85 @@ export function createApp({
     ).run(await bcrypt.hash(b.newPassword, 12), req.user.id);
     res.json({ message: "Password changed. Sign in again." });
   });
-  app.get("/api/admin/users", auth, admin, (_req, res) =>
+  app.get("/api/kits", auth, (req, res) =>
     res.json(
       db
         .prepare(
-          "SELECT * FROM users WHERE role='student' ORDER BY is_approved,id DESC",
+          "SELECT " +
+            columns +
+            " FROM kits WHERE owner_id=? ORDER BY kit_label",
         )
-        .all()
-        .map(publicUser),
+        .all(req.user.id),
     ),
   );
-  app.patch("/api/admin/users/:id/approve", auth, admin, (req, res) => {
-    const b = z.object({ assigned_kit_label: label }).parse(req.body);
-    if (
-      !db
-        .prepare("SELECT id FROM kits WHERE kit_label=?")
-        .get(b.assigned_kit_label)
-    )
-      return res.status(404).json({ error: "Register the kit first" });
-    const result = db
-      .prepare(
-        "UPDATE users SET is_approved=1,assigned_kit_label=? WHERE id=? AND role='student'",
-      )
-      .run(b.assigned_kit_label, req.params.id);
-    if (!result.changes)
-      return res.status(404).json({ error: "Student not found" });
-    res.json(
-      publicUser(
-        db.prepare("SELECT * FROM users WHERE id=?").get(req.params.id),
-      ),
-    );
-  });
-  app.post("/api/admin/kits", auth, admin, (req, res) => {
-    const b = z.object({ kit_label: label, ...thresholds }).parse(req.body);
-    try {
-      db.prepare(
-        "INSERT INTO kits(kit_label,registered_by,co2_threshold,humidity_threshold) VALUES(?,?,?,?)",
-      ).run(b.kit_label, req.user.id, b.co2_threshold, b.humidity_threshold);
-      res
-        .status(201)
-        .json(
-          db.prepare("SELECT * FROM kits WHERE kit_label=?").get(b.kit_label),
-        );
-    } catch (e) {
-      if (String(e).includes("UNIQUE"))
-        return res.status(409).json({ error: "Kit label already registered" });
-      throw e;
-    }
-  });
-  app.get("/api/admin/kits", auth, admin, (_req, res) =>
-    res.json(
-      db
-        .prepare("SELECT * FROM kits ORDER BY kit_label")
-        .all()
-        .map((k) => ({
-          ...k,
-          students: db
-            .prepare(
-              "SELECT id,name,email FROM users WHERE assigned_kit_label=? AND role='student'",
-            )
-            .all(k.kit_label),
-        })),
-    ),
-  );
-  app.get("/api/kits/:label", auth, kitAccess, (req, res) => res.json(req.kit));
-  app.get("/api/kits/:label/mqtt", auth, admin, kitAccess, (req, res) => {
-    const c = mqttConfig.kits?.[req.params.label]?.reader;
-    if (!c || !mqttConfig.host)
-      return res.status(503).json({
-        error:
-          "Live telemetry is not configured for this kit. Ask the administrator to install its broker credentials.",
-      });
-    res.json({
-      url: `wss://${mqttConfig.host}:8884/mqtt`,
-      ...c,
-      topic: `telemetry/${req.params.label}/sensors`,
-    });
-  });
-  app.get(
-    "/api/kits/:label/device-config",
+  app.post(
+    "/api/kits",
     auth,
-    admin,
-    kitAccess,
+    rateLimit({ windowMs: 600000, limit: 30 }),
     (req, res) => {
-      const c = mqttConfig.kits?.[req.params.label]?.device;
-      if (!c || !mqttConfig.host || !mqttConfig.caCert)
-        return res.status(503).json({
-          error:
-            "Device broker credentials and trusted CA have not been configured",
-        });
-      res.json({
-        cmd: "SET_MQTT",
-        label: req.params.label,
-        host: mqttConfig.host,
-        user: c.username,
-        pass: c.password,
-        ca: mqttConfig.caCert,
-      });
+      const b = z.object({ kit_label: label, ...thresholds }).parse(req.body);
+      const code = b.kit_label
+        .toUpperCase()
+        .replaceAll("-", "")
+        .match(/.{1,4}/g)
+        .join("-");
+      const kit = db
+        .prepare(
+          "UPDATE kits SET owner_id=?,co2_threshold=?,humidity_threshold=? WHERE label_code=? AND owner_id IS NULL RETURNING kit_label",
+        )
+        .get(req.user.id, b.co2_threshold, b.humidity_threshold, code);
+      if (!kit)
+        return res
+          .status(409)
+          .json({
+            error:
+              "Check the label or remove the kit from its current account first.",
+          });
+      res.status(201).json(kit);
     },
   );
-  classes.attach(app, auth, admin, kitAccess);
+  // The original registrant can find the labels of their unused hardware.
+  app.get("/api/unused", auth, (req, res) =>
+    res.json(
+      db
+        .prepare(
+          "SELECT kit_label,label_code FROM kits WHERE registered_by=? AND owner_id IS NULL AND issued=0",
+        )
+        .all(req.user.id),
+    ),
+  );
+  app.delete("/api/kits/:label", auth, kitAccess, (req, res) => {
+    db.prepare(
+      "UPDATE kits SET owner_id=NULL,issued=1 WHERE kit_label=? AND owner_id=?",
+    ).run(req.params.label, req.user.id);
+    streams.disconnect(req.params.label);
+    res.json({ removed: true });
+  });
+  app.get("/api/kits/:label", auth, kitAccess, (req, res) => res.json(req.kit));
+  app.get("/api/kits/:label/device-config", auth, kitAccess, (req, res) => {
+    const c = mqttConfig.kits?.[req.params.label]?.device;
+    if (!c || !mqttConfig.host || !mqttConfig.caCert)
+      return res.status(503).json({
+        error:
+          "Device broker credentials and trusted CA have not been configured",
+      });
+    res.json({
+      cmd: "SET_MQTT",
+      label: req.params.label,
+      host: mqttConfig.host,
+      user: c.username,
+      pass: c.password,
+      ca: mqttConfig.caCert,
+    });
+  });
+  const streams = attachStreams(
+    app,
+    db,
+    auth,
+    kitAccess,
+    mqttConfig,
+    mqttConnect,
+  );
   app.use("/api", (_req, res) =>
     res.status(404).json({ error: "Endpoint not found" }),
   );
