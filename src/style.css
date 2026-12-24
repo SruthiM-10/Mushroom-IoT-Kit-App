@@ -1,4 +1,3 @@
-@import url("https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap");
 :root {
   font-family: "DM Sans", sans-serif;
   color: #253e35;
@@ -904,5 +903,230 @@ hr {
   }
   .metric strong {
     font-size: 37px;
+  }
+}
+.site {
+  background: #fff;
+  min-height: 100vh;
+  font:
+    16px/1.6 Arial,
+    sans-serif;
+  color: #173d35;
+  display: flex;
+  flex-direction: column;
+}
+.site h1,
+.site h2,
+.site h3 {
+  font-family: Georgia, serif;
+  letter-spacing: -0.02em;
+}
+.mast,
+.links,
+.tools {
+  display: flex;
+  align-items: center;
+  gap: 28px;
+  flex-wrap: wrap;
+}
+.mast {
+  background: #10372f;
+  color: white;
+  justify-content: space-between;
+  padding: 18px 5%;
+  z-index: 2;
+}
+.mast.over {
+  position: absolute;
+  inset: 0 0 auto;
+  background: transparent;
+}
+.mast a,
+.tools a {
+  text-decoration: none;
+}
+.mast a[aria-current],
+.tools a:hover,
+.mast a:hover {
+  text-decoration: underline;
+  text-underline-offset: 7px;
+}
+.mast button,
+.signin,
+.hero a {
+  display: inline-block;
+  border: 1px solid #ffffffb3;
+  color: white;
+  background: transparent;
+  border-radius: 2px;
+  padding: 7px 22px;
+  text-decoration: none;
+}
+.hero {
+  isolation: isolate;
+  position: relative;
+  overflow: hidden;
+  text-align: center;
+  display: grid;
+  place-items: center;
+  color: white;
+  padding: 145px 5% 90px;
+  background: linear-gradient(110deg, #092f2a, #17453c 55%, #295447);
+}
+.oyster {
+  position: absolute;
+  right: -7%;
+  width: min(67%, 850px);
+  opacity: 0.44;
+  color: #c1d6ac;
+  z-index: -2;
+  transform: rotate(-14deg);
+}
+.hero:after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, #0b312b33, #103730ba 48%, transparent);
+  z-index: -1;
+}
+.hero h1,
+.story h1 {
+  font-size: clamp(40px, 5.4vw, 78px);
+  font-weight: 400;
+  line-height: 1.08;
+  color: inherit;
+  margin: 0;
+}
+.hero p {
+  font-size: 19px;
+  margin: 24px 0;
+  color: white;
+}
+.hero a:hover,
+.mast button:hover {
+  background: #ffffff20;
+}
+.intro,
+.story,
+.entry,
+.desk {
+  width: min(90%, 1100px);
+  margin: auto;
+  padding: 50px 0;
+}
+.intro {
+  text-align: center;
+  max-width: 740px;
+}
+.intro h2,
+.entry h1,
+.story h1 {
+  font-size: 38px;
+  margin: 0 0 16px;
+}
+.intro p,
+.story p,
+.targets p {
+  font-size: 18px;
+  line-height: 1.75;
+  margin: 0;
+}
+.targets {
+  background: #eef1e9;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 7%;
+  padding: 50px max(6%, (100% - 1020px)/2);
+}
+.targets h3 {
+  font-size: 26px;
+  margin: 0 0 12px;
+}
+.story {
+  max-width: 700px;
+}
+.story p {
+  margin-bottom: 24px;
+}
+.entry {
+  max-width: 410px;
+  padding: 16px 0;
+}
+.tools {
+  padding-bottom: 20px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 34px;
+  font-weight: bold;
+}
+.tools span {
+  margin-left: auto;
+  font-weight: 400;
+  overflow-wrap: anywhere;
+}
+.desk {
+  flex: 1;
+  min-width: 0;
+}
+.desk summary {
+  cursor: pointer;
+}
+.desk article {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.desk .fleet-card {
+  width: 100%;
+}
+.site footer {
+  margin-top: auto;
+  background: #10372f;
+  color: white;
+  text-align: center;
+  padding: 26px;
+  font:
+    16px Georgia,
+    serif;
+}
+@media (max-width: 700px) {
+  .mast,
+  .mast.over {
+    position: static;
+    background: #10372f;
+    justify-content: center;
+    gap: 14px;
+  }
+  .tools,
+  .links {
+    gap: 14px;
+    font-size: 14px;
+  }
+  .signin,
+  .mast button {
+    padding: 5px 9px;
+  }
+  .hero {
+    padding: 62px 5%;
+  }
+  .oyster {
+    width: 100%;
+    right: -25%;
+  }
+  .targets {
+    grid-template-columns: 1fr;
+    gap: 30px;
+  }
+  .tools span {
+    margin: 0;
+  }
+  .desk {
+    padding-top: 24px;
+  }
+  .site .brand {
+    display: flex;
+  }
+  .hero p,
+  .intro p,
+  .targets p {
+    font-size: 16px;
   }
 }

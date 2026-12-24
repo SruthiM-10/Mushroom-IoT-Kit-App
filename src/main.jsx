@@ -23,12 +23,13 @@ async function api(url, options = {}) {
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
     },
   });
-  const data = await response.json();
+  const data = await response
+    .json()
+    .catch(() => ({
+      error: "The service is temporarily unavailable. Please try again.",
+    }));
   if (!response.ok) {
-    if (
-      response.status === 401 &&
-      !["/auth/login", "/auth/class"].includes(url)
-    )
+    if (response.status === 401 && url !== "/auth/login")
       window.dispatchEvent(new Event("session-expired"));
     throw new Error(data.error || "Request failed");
   }
@@ -88,121 +89,198 @@ function Brand() {
     </div>
   );
 }
+
+function Oyster() {
+  return (
+    <svg
+      className="oyster"
+      aria-hidden="true"
+      viewBox="0 0 520 480"
+      fill="none"
+      stroke="currentColor"
+    >
+      {[
+        [-24, 24, -24, 1],
+        [65, -55, 13, 1],
+        [110, 110, 34, 0.85],
+        [-65, 120, -48, 0.83],
+        [24, 135, 0, 0.9],
+      ].map(([x, y, a, k], i) => (
+        <g
+          key={i}
+          transform={`translate(${x} ${y}) rotate(${a} 255 300) scale(${k})`}
+        >
+          <path
+            fill="#163f37"
+            strokeWidth="2"
+            d="M238 408 Q268 325 143 222 C39 146 82 80 166 95 Q230 115 280 83 C370 28 487 99 426 177 Q269 290 280 409 Z"
+          />
+          {Array.from({ length: 41 }, (_, j) => {
+            const t = j / 40;
+            return (
+              <path
+                key={j}
+                opacity=".8"
+                d={`M${251 + t * 22} 394 Q${256 + 30 * t} ${220 + 75 * t} ${111 + t * 314} ${150 + 40 * Math.cos(t * 5) - 50 * Math.sin(t * 3)}`}
+              />
+            );
+          })}
+          <path
+            strokeWidth="3"
+            d="M94 166 C150 139 184 190 270 135 S410 90 438 151"
+          />
+        </g>
+      ))}
+    </svg>
+  );
+}
 function App() {
   const [user, setUser] = useState(null),
     [loading, setLoading] = useState(!!token),
-    [page, setPage] = useState("overview");
-  const logout = () => {
-    token = null;
+    [page, setPage] = useState(location.hash || "#home");
+  function logout() {
     sessionStorage.removeItem("mushroom-token");
+    token = null;
     setUser(null);
-    setPage("overview");
-  };
+    location.hash = "kits";
+  }
   useEffect(() => {
+    const move = () => {
+      setPage(location.hash || "#home");
+      window.scrollTo(0, 0);
+    };
     if (token)
       api("/auth/me")
         .then(setUser)
         .catch(logout)
         .finally(() => setLoading(false));
+    window.addEventListener("hashchange", move);
     window.addEventListener("session-expired", logout);
-    return () => window.removeEventListener("session-expired", logout);
+    return () => {
+      window.removeEventListener("hashchange", move);
+      window.removeEventListener("session-expired", logout);
+    };
   }, []);
-  useEffect(() => {
-    if (!user || user.role === "admin") return;
-    const id = setInterval(
-      () =>
-        api("/auth/me")
-          .then(setUser)
-          .catch(() => {}),
-      15000,
-    );
-    return () => clearInterval(id);
-  }, [user?.id]);
-  if (loading)
-    return (
-      <main className="auth">
-        <p role="status">Loading dashboard…</p>
-      </main>
-    );
-  if (!user)
-    return (
-      <Auth
-        onLogin={(u) => {
-          setUser(u);
-          setPage("overview");
-        }}
-      />
-    );
+  const home = page === "#home",
+    about = page === "#about";
   return (
-    <div className="layout">
-      <aside>
-        <Brand />
-        <p className="workspace">CULTIVATION WORKSPACE</p>
-        <nav aria-label="Main navigation">
-          <button
-            className={page === "overview" ? "active" : ""}
-            onClick={() => setPage("overview")}
-          >
-            ◉{" "}
-            <span>
-              {user.role === "admin" ? "Kits overview" : "Class kits"}
-            </span>
-          </button>
-          {user.role === "admin" && (
-            <button
-              className={page === "provision" ? "active" : ""}
-              onClick={() => setPage("provision")}
+    <div className="site">
+      <header className={home ? "mast over" : "mast"}>
+        <a href="#home" aria-label="Optimal home">
+          <Brand />
+        </a>
+        <div className="links" role="navigation" aria-label="Main">
+          {[
+            ["#home", "Home"],
+            ["#about", "About me"],
+            ["#kits", "View kits"],
+          ].map(([url, title]) => (
+            <a
+              key={url}
+              href={url}
+              aria-current={page === url ? "page" : undefined}
             >
-              ⌁ <span>USB provisioning</span>
-            </button>
+              {title}
+            </a>
+          ))}
+          {user ? (
+            <button onClick={logout}>Sign out</button>
+          ) : (
+            <a className="signin" href="#signin">
+              Sign in
+            </a>
           )}
-          {user.role === "admin" && (
-            <button
-              className={page === "account" ? "active" : ""}
-              onClick={() => setPage("account")}
-            >
-              ◎ <span>Account settings</span>
-            </button>
-          )}
-        </nav>
-        <div className="sidebar-bottom">
-          <div className="avatar">
-            {user.name === "Fleet Administrator"
-              ? "K"
-              : user.name[0].toUpperCase()}
-          </div>
-          <div>
-            <strong>
-              {user.name === "Fleet Administrator"
-                ? "Kit administrator"
-                : user.name}
-            </strong>
-            <small>
-              {user.role === "admin" ? "Kit administrator" : "Class viewer"}
-            </small>
-          </div>
-          <button className="logout" onClick={logout}>
-            Sign out
-          </button>
         </div>
-      </aside>
-      <main className="content">
-        <header className="topbar">
-          <span>MUSHROOM CULTIVATION LAB</span>
-          <span className="pill">
-            {user.role === "admin" ? "Kit administration" : "Student workspace"}
-          </span>
-        </header>
-        {user.role !== "admin" ? (
-          <ClassDashboard />
-        ) : page === "account" ? (
-          <Account logout={logout} />
-        ) : page === "provision" ? (
-          <Provision user={user} />
-        ) : (
-          <Admin />
-        )}
-      </main>
+      </header>
+      {home ? (
+        <main>
+          <section className="hero">
+            <Oyster />
+            <div>
+              <h1>
+                Optimal Mushroom
+                <br />
+                Cultivation Kits
+              </h1>
+              <p>Monitor carbon dioxide and humidity as your mushrooms grow.</p>
+              <a href="#kits">View kits</a>
+            </div>
+          </section>
+          <section className="intro">
+            <h2>Inside the growing chamber</h2>
+            <p>
+              Pink oyster mushrooms need both fresh air and moisture. The kit
+              measures the air around your mushrooms and sends the readings over
+              Wi-Fi. You can check them from your phone or computer.
+            </p>
+          </section>
+          <section className="targets">
+            <div>
+              <h3>Carbon dioxide</h3>
+              <p>
+                The default upper limit is 800 ppm. A rise above your limit can
+                signal a need for more fresh air.
+              </p>
+            </div>
+            <div>
+              <h3>Relative humidity</h3>
+              <p>
+                The default minimum is 85%. The dashboard flags readings below
+                your target so you can check the chamber.
+              </p>
+            </div>
+          </section>
+        </main>
+      ) : about ? (
+        <main className="story">
+          <h1>About me</h1>
+          <p>
+            I built Optimal Mushroom Cultivation Kits to answer a question I
+            kept coming back to. How can I tell what’s happening inside a
+            growing chamber when I’m away from it?
+          </p>
+          <p>
+            My design pairs an ESP32 with sensors for carbon dioxide and
+            humidity. I can check the latest reading, follow a change on a
+            graph, and see when conditions move outside the limits I set.
+          </p>
+          <p>
+            I chose pink oyster mushrooms for the standard settings. You can
+            adjust both limits when you connect your kit by USB.
+          </p>
+          <a href="#kits">View kits</a>
+        </main>
+      ) : (
+        <main className="desk">
+          {loading ? (
+            <p role="status">Loading…</p>
+          ) : !user ? (
+            <Auth
+              onLogin={(u) => {
+                setUser(u);
+                location.hash = "kits";
+              }}
+            />
+          ) : (
+            <>
+              <div className="tools">
+                <a href="#kits">My kits</a>
+                <a href="#usb">USB provisioning</a>
+                <a href="#account">Account settings</a>
+                <span>{user.email}</span>
+              </div>
+              {page === "#usb" ? (
+                <Provision />
+              ) : page === "#account" ? (
+                <Account logout={logout} />
+              ) : (
+                <MyKits />
+              )}
+            </>
+          )}
+        </main>
+      )}
+      <footer>Optimal Mushroom Cultivation Kits</footer>
     </div>
   );
 }
@@ -218,19 +296,19 @@ function Heading({ eyebrow, title, description, children }) {
     </div>
   );
 }
+
 function Auth({ onLogin }) {
-  const [adminMode, setAdminMode] = useState(false),
-    [error, setError] = useState(""),
-    [busy, setBusy] = useState(false);
+  const [create, setCreate] = useState(false),
+    [busy, setBusy] = useState(false),
+    [error, setError] = useState("");
   async function submit(e) {
     e.preventDefault();
     setBusy(true);
     setError("");
+    const body = Object.fromEntries(new FormData(e.currentTarget));
     try {
-      const d = await post(
-        adminMode ? "/auth/login" : "/auth/class",
-        Object.fromEntries(new FormData(e.currentTarget)),
-      );
+      if (create) await post("/auth/register", body);
+      const d = await post("/auth/login", body);
       token = d.token;
       sessionStorage.setItem("mushroom-token", token);
       onLogin(d.user);
@@ -241,142 +319,46 @@ function Auth({ onLogin }) {
     }
   }
   return (
-    <main className="auth">
-      <section className="auth-story">
-        <Brand />
-        <div>
-          <h1>Optimal Mushroom Cultivation Kits</h1>
-          <div className="mushroom-art" aria-hidden="true">
-            <i />
-            <i />
-            <i />
-          </div>
-        </div>
-      </section>
-      <section className="auth-form">
-        <h2>{adminMode ? "Administrator sign in" : "View your class kits"}</h2>
-        <p>
-          {adminMode
-            ? "Sign in to check on your connected kits."
-            : "Enter your class code, then choose your kit number."}
-        </p>
-        <Alert message={error} />
-        <form key={String(adminMode)} onSubmit={submit}>
-          {adminMode ? (
-            <>
-              <Field
-                label="Email address"
-                name="email"
-                type="email"
-                autoComplete="username"
-                required
-              />
-              <Field
-                label="Password"
-                name="password"
-                type="password"
-                autoComplete="current-password"
-                required
-                maxLength={72}
-              />
-            </>
-          ) : (
-            <Field
-              label="Class code"
-              name="code"
-              autoComplete="off"
-              maxLength={100}
-              required
-            />
-          )}
-          <button className="primary" disabled={busy}>
-            {busy
-              ? "Please wait…"
-              : adminMode
-                ? "Sign in →"
-                : "View class kits →"}
-          </button>
-        </form>
-        <button
-          className="text-button"
-          onClick={() => {
-            setAdminMode(!adminMode);
-            setError("");
-          }}
-        >
-          {adminMode
-            ? "Student access with class code"
-            : "Administrator sign in"}
-        </button>
-      </section>
-    </main>
-  );
-}
-function ClassDashboard() {
-  const [kits, setKits] = useState([]),
-    [selected, setSelected] = useState(""),
-    [error, setError] = useState(""),
-    [loading, setLoading] = useState(true);
-  useEffect(() => {
-    let active = true;
-    const refresh = () =>
-      api("/class/kits")
-        .then((k) => {
-          if (active) {
-            setKits(k);
-            setError("");
-            setSelected((old) =>
-              k.some((x) => x.kit_label === old) ? old : "",
-            );
-          }
-        })
-        .catch((e) => {
-          if (active) {
-            setError(e.message);
-            setKits([]);
-            setSelected("");
-          }
-        })
-        .finally(() => {
-          if (active) setLoading(false);
-        });
-    refresh();
-    const timer = setInterval(refresh, 15000);
-    return () => {
-      active = false;
-      clearInterval(timer);
-    };
-  }, []);
-  return (
-    <>
-      <Heading
-        eyebrow="CLASS KITS"
-        title="Kit monitoring"
-        description="Choose a kit from your class to view its readings."
-      />
+    <section className="entry">
+      <h1>{create ? "Create account" : "Sign in"}</h1>
+      <p>
+        {create
+          ? "Use your email to set up a personal account."
+          : "Sign in to check on your connected kits."}
+      </p>
       <Alert message={error} />
-      <section className="panel">
-        <Field label="Kit number">
-          <select
-            value={selected}
-            onChange={(e) => setSelected(e.target.value)}
-          >
-            <option value="">Select a kit</option>
-            {kits.map((k) => (
-              <option key={k.kit_label}>{k.kit_label}</option>
-            ))}
-          </select>
-        </Field>
-        {!kits.length && !error && (
-          <p>
-            {loading
-              ? "Loading kits…"
-              : "Your teacher has not assigned any kits to this class yet."}
-          </p>
-        )}
-      </section>
-      {selected && <Monitor key={selected} label={selected} />}
-    </>
+      <form onSubmit={submit} key={String(create)}>
+        <Field
+          label="Email address"
+          type="email"
+          name="email"
+          autoComplete="username"
+          required
+        />
+        <Field
+          label={create ? "Password (at least 12 characters)" : "Password"}
+          name="password"
+          type="password"
+          minLength={create ? 12 : 1}
+          maxLength={72}
+          autoComplete={create ? "new-password" : "current-password"}
+          required
+        />
+        <button disabled={busy} className="primary">
+          {busy ? "Please wait…" : create ? "Create account" : "Sign in"}
+        </button>
+      </form>
+      <button
+        className="text-button"
+        disabled={busy}
+        onClick={() => {
+          setCreate(!create);
+          setError("");
+        }}
+      >
+        {create ? "Already have an account? Sign in" : "Create an account"}
+      </button>
+    </section>
   );
 }
 function Account({ logout }) {
@@ -386,7 +368,7 @@ function Account({ logout }) {
     <>
       <Heading
         eyebrow="YOUR ACCOUNT"
-        title="Account settings."
+        title="Account settings"
         description="Change your password. You’ll sign in again afterward."
       />
       <form
@@ -431,63 +413,85 @@ function Account({ logout }) {
     </>
   );
 }
-function Admin() {
+
+function MyKits() {
   const [kits, setKits] = useState([]),
-    [classes, setClasses] = useState([]),
+    [unused, setUnused] = useState([]),
     [error, setError] = useState(""),
     [create, setCreate] = useState(false),
     [selected, setSelected] = useState(""),
-    [busy, setBusy] = useState(false);
+    [busy, setBusy] = useState(false),
+    [released, setReleased] = useState(null);
   async function refresh() {
     try {
-      const [k, u] = await Promise.all([
-        api("/admin/kits"),
-        api("/admin/classes"),
-      ]);
+      const [k, u] = await Promise.all([api("/kits"), api("/unused")]);
       setKits(k);
-      setClasses(u);
+      setUnused(u);
+      setSelected((old) => (k.some((x) => x.kit_label === old) ? old : ""));
     } catch (e) {
       setError(e.message);
     }
   }
   useEffect(() => {
     refresh();
-    const id = setInterval(refresh, 20000);
-    return () => clearInterval(id);
+    const timer = setInterval(refresh, 15000);
+    return () => clearInterval(timer);
   }, []);
-  const pending = kits.filter((k) => !k.class_id).length;
+  async function remove(k) {
+    if (
+      !window.confirm(
+        "Remove " +
+          k.kit_label +
+          " from this account? Anyone with its permanent label can register it. This does not erase the device’s Wi-Fi settings.",
+      )
+    )
+      return;
+    setBusy(true);
+    setError("");
+    try {
+      await api("/kits/" + k.kit_label, { method: "DELETE" });
+      setReleased(k);
+      setSelected("");
+      await refresh();
+    } catch (e) {
+      setError(e.message);
+    } finally {
+      setBusy(false);
+    }
+  }
   return (
     <>
       <Heading
-        eyebrow="ADMINISTRATION"
-        title="Kits overview"
-        description="Manage kits, class access, and sensor readings."
+        title="My kits"
+        description="Select a kit to see its live readings and graphs."
       >
         <button className="primary" onClick={() => setCreate(!create)}>
-          + Register a kit
+          {create ? "Cancel" : "Register a kit"}
         </button>
       </Heading>
       <Alert message={error} />
-      <div className="stats">
-        <div>
-          <span>Registered kits</span>
-          <strong>{String(kits.length).padStart(2, "0")}</strong>
-          <small>Kits registered to this platform</small>
-        </div>
-        <div>
-          <span>Classes</span>
-          <strong>{String(classes.length).padStart(2, "0")}</strong>
-          <small>Classes with shared access codes</small>
-        </div>
-        <div>
-          <span>Unassigned kits</span>
-          <strong>
-            {String(pending).padStart(2, "0")}
-            <i className="status-dot amber" />
-          </strong>
-          <small>Assign these kits to a class</small>
-        </div>
-      </div>
+      {released && (
+        <p role="status" className="success">
+          Removed {released.kit_label}. Keep its label{" "}
+          <strong>{released.label_code}</strong> for the next registration.{" "}
+          <button onClick={() => setReleased(null)}>Dismiss</button>
+        </p>
+      )}
+      {unused.length > 0 && (
+        <details className="panel">
+          <summary>Labels for new kits ({unused.length})</summary>
+          <p>
+            Write each permanent label on the matching kit. Use it to register
+            the kit on your own account or give it to the person who will use
+            it.
+          </p>
+          {unused.map((k) => (
+            <p key={k.kit_label}>
+              {k.kit_label} · <strong>{k.label_code}</strong>
+            </p>
+          ))}
+        </details>
+      )}
       {create && (
         <form
           className="panel inline-form"
@@ -497,11 +501,12 @@ function Admin() {
             setError("");
             try {
               const b = Object.fromEntries(new FormData(e.currentTarget));
-              await post("/admin/kits", {
+              await post("/kits", {
                 ...b,
                 co2_threshold: Number(b.co2_threshold),
                 humidity_threshold: Number(b.humidity_threshold),
               });
+              setReleased(null);
               setCreate(false);
               await refresh();
             } catch (e) {
@@ -514,7 +519,7 @@ function Admin() {
           <Field
             label="Kit label"
             name="kit_label"
-            placeholder="KIT_01"
+            placeholder="XXXX-XXXX-XXXX-XXXX"
             pattern="[A-Za-z0-9_-]{1,48}"
             required
           />
@@ -558,16 +563,20 @@ function Admin() {
       ) : (
         <div className="fleet-grid">
           {kits.map((k) => (
-            <FleetCard
-              key={k.id}
-              kit={{
-                ...k,
-                class_name: classes.find((c) => c.id === k.class_id)?.name,
-              }}
-              onClick={() =>
-                setSelected(selected === k.kit_label ? "" : k.kit_label)
-              }
-            />
+            <article key={k.id}>
+              <FleetCard
+                kit={k}
+                onClick={() =>
+                  setSelected(selected === k.kit_label ? "" : k.kit_label)
+                }
+              />
+              <p>
+                Permanent label <strong>{k.label_code}</strong>
+              </p>
+              <button disabled={busy} onClick={() => remove(k)}>
+                Remove {k.kit_label}
+              </button>
+            </article>
           ))}
         </div>
       )}
@@ -579,156 +588,6 @@ function Admin() {
           <Monitor key={selected} label={selected} />
         </section>
       )}
-      <ClassManager classes={classes} kits={kits} refresh={refresh} />
-    </>
-  );
-}
-function ClassManager({ classes, kits, refresh }) {
-  const [error, setError] = useState(""),
-    [code, setCode] = useState(null),
-    [busy, setBusy] = useState(false);
-  async function action(fn) {
-    setBusy(true);
-    setError("");
-    try {
-      await fn();
-      await refresh();
-    } catch (e) {
-      setError(e.message);
-    } finally {
-      setBusy(false);
-    }
-  }
-  return (
-    <>
-      <div className="section-title">
-        <h2>Class access</h2>
-      </div>
-      <section className="panel">
-        <p>Each code gives view-only access to kits assigned to that class.</p>
-        <Alert message={error} />
-        <form
-          className="inline-form"
-          onSubmit={(e) => {
-            e.preventDefault();
-            const form = e.currentTarget;
-            const name = new FormData(form).get("name");
-            action(async () => {
-              setCode(await post("/admin/classes", { name }));
-              form.reset();
-            });
-          }}
-        >
-          <Field label="Class name" name="name" maxLength={100} required />
-          <button className="primary" disabled={busy}>
-            Create class code
-          </button>
-        </form>
-        {code && (
-          <div className="success" role="status">
-            <strong>{code.name || "New class code"}</strong>
-            <p>
-              <output style={{ fontSize: 22, letterSpacing: 2 }}>
-                {code.code}
-              </output>
-            </p>
-            <p>
-              Copy and share this code with your class. It is shown only now.
-            </p>
-            <button onClick={() => setCode(null)}>Done</button>
-          </div>
-        )}
-        <div className="table-wrap">
-          <table>
-            <caption className="sr-only">Class codes</caption>
-            <thead>
-              <tr>
-                <th>Class</th>
-                <th>Kits</th>
-                <th>Code</th>
-              </tr>
-            </thead>
-            <tbody>
-              {classes.map((c) => (
-                <tr key={c.id}>
-                  <td>{c.name}</td>
-                  <td>{c.kit_count}</td>
-                  <td>
-                    <button
-                      disabled={busy}
-                      onClick={() => {
-                        if (
-                          window.confirm(
-                            "Replace this class code? Everyone using the old code will need the new one.",
-                          )
-                        )
-                          action(async () =>
-                            setCode({
-                              ...(await post(
-                                "/admin/classes/" + c.id + "/rotate",
-                                {},
-                              )),
-                              name: c.name,
-                            }),
-                          );
-                      }}
-                    >
-                      Replace code
-                    </button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-        <h3>Assign kits to classes</h3>
-        <div className="table-wrap">
-          <table>
-            <caption className="sr-only">Kit class assignments</caption>
-            <thead>
-              <tr>
-                <th>Kit</th>
-                <th>Class</th>
-              </tr>
-            </thead>
-            <tbody>
-              {kits.map((k) => (
-                <tr key={k.id}>
-                  <td>{k.kit_label}</td>
-                  <td>
-                    <select
-                      aria-label={"Class for " + k.kit_label}
-                      value={k.class_id || ""}
-                      disabled={busy}
-                      onChange={(e) => {
-                        const class_id = e.target.value
-                          ? Number(e.target.value)
-                          : null;
-                        action(() =>
-                          post(
-                            "/admin/kits/" +
-                              encodeURIComponent(k.kit_label) +
-                              "/class",
-                            { class_id },
-                            "PATCH",
-                          ),
-                        );
-                      }}
-                    >
-                      <option value="">No class assigned</option>
-                      {classes.map((c) => (
-                        <option key={c.id} value={c.id}>
-                          {c.name}
-                        </option>
-                      ))}
-                    </select>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </section>
     </>
   );
 }
@@ -762,7 +621,7 @@ function useTelemetry(label) {
           setConnection("Disconnected");
           if (response.status === 401)
             window.dispatchEvent(new Event("session-expired"));
-          if (response.status === 401 || response.status === 403) {
+          if (response.status === 401 || [403, 404].includes(response.status)) {
             setData(null);
             setHistory([]);
             return;
@@ -871,7 +730,7 @@ function FleetCard({ kit, onClick }) {
         </div>
       </div>
       <div className="card-bottom">
-        <span>{kit.class_name || "No class assigned"}</span>
+        <span>View readings</span>
         <span aria-hidden="true">↗</span>
       </div>
     </button>
@@ -997,7 +856,7 @@ function Metric({ title, value, unit, threshold, warning, note }) {
     </div>
   );
 }
-function Provision({ user }) {
+function Provision() {
   const [kits, setKits] = useState([]),
     [kit, setKit] = useState(""),
     [co2, setCo2] = useState(800),
@@ -1008,10 +867,7 @@ function Provision({ user }) {
     [error, setError] = useState("");
   const serial = useRef(null);
   useEffect(() => {
-    (user.role === "admin"
-      ? api("/admin/kits")
-      : api(`/kits/${user.assigned_kit_label}`).then((k) => [k])
-    )
+    api("/kits")
       .then((k) => {
         setKits(k);
         setKit(k[0]?.kit_label || "");
@@ -1020,7 +876,7 @@ function Provision({ user }) {
     return () => {
       serial.current?.close();
     };
-  }, [user.assigned_kit_label]);
+  }, []);
   useEffect(() => {
     const k = kits.find((k) => k.kit_label === kit);
     if (k) {
@@ -1128,7 +984,7 @@ function Provision({ user }) {
                 value={kit}
                 onChange={(e) => setKit(e.target.value)}
                 required
-                disabled={user.role !== "admin" || busy}
+                disabled={busy}
               >
                 <option value="">Select a kit</option>
                 {kits.map((k) => (
