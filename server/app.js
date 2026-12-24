@@ -76,15 +76,38 @@ export function createApp({
         "INSERT OR IGNORE INTO kits(kit_label,registered_by) VALUES(?,?)",
       ).run(kit, original.id);
   }
-  for (const { id } of db
-    .prepare("SELECT id FROM kits WHERE label_code IS NULL")
-    .all()) {
-    const code = randomBytes(8)
-      .toString("hex")
-      .toUpperCase()
-      .match(/.{4}/g)
-      .join("-");
-    db.prepare("UPDATE kits SET label_code=? WHERE id=?").run(code, id);
+  // Keep already printed labels valid, including for released kits.
+  db.exec("BEGIN IMMEDIATE");
+  try {
+    if (
+      !db
+        .prepare("PRAGMA table_info(kits)")
+        .all()
+        .some((c) => c.name === "legacy_code")
+    ) {
+      db.exec(`ALTER TABLE kits ADD COLUMN legacy_code TEXT;
+        CREATE UNIQUE INDEX legacy_codes ON kits(legacy_code);
+        UPDATE kits SET legacy_code=label_code, label_code=NULL WHERE length(label_code)>4;`);
+    }
+    const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+    const assign = db.prepare(
+      "UPDATE OR IGNORE kits SET label_code=? WHERE id=?",
+    );
+    for (const { id } of db
+      .prepare("SELECT id FROM kits WHERE label_code IS NULL")
+      .all()) {
+      for (let attempt = 0; ; attempt++) {
+        if (attempt === 100) throw new Error("No unique kit label available");
+        const code = Array.from(randomBytes(4), (b) => alphabet[b % 32]).join(
+          "",
+        );
+        if (assign.run(code, id).changes) break;
+      }
+    }
+    db.exec("COMMIT");
+  } catch (error) {
+    db.exec("ROLLBACK");
+    throw error;
   }
   const app = express();
   // Enable only for a deployment with this known number of reverse proxies.
@@ -224,26 +247,21 @@ export function createApp({
   app.post(
     "/api/kits",
     auth,
-    rateLimit({ windowMs: 600000, limit: 30 }),
+    rateLimit({ windowMs: 600000, limit: 10, skipSuccessfulRequests: true }),
     (req, res) => {
       const b = z.object({ kit_label: label, ...thresholds }).parse(req.body);
-      const code = b.kit_label
-        .toUpperCase()
-        .replaceAll("-", "")
-        .match(/.{1,4}/g)
-        .join("-");
+      const raw = b.kit_label.toUpperCase().replaceAll("-", "");
+      const code = raw.length === 16 ? raw.match(/.{4}/g).join("-") : raw;
       const kit = db
         .prepare(
-          "UPDATE kits SET owner_id=?,co2_threshold=?,humidity_threshold=? WHERE label_code=? AND owner_id IS NULL RETURNING kit_label",
+          "UPDATE kits SET owner_id=?,co2_threshold=?,humidity_threshold=? WHERE (label_code=? OR legacy_code=?) AND owner_id IS NULL RETURNING kit_label",
         )
-        .get(req.user.id, b.co2_threshold, b.humidity_threshold, code);
+        .get(req.user.id, b.co2_threshold, b.humidity_threshold, code, code);
       if (!kit)
-        return res
-          .status(409)
-          .json({
-            error:
-              "Check the label or remove the kit from its current account first.",
-          });
+        return res.status(409).json({
+          error:
+            "Check the label or remove the kit from its current account first.",
+        });
       res.status(201).json(kit);
     },
   );
