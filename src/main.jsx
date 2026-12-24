@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from "react";
 import { createRoot } from "react-dom/client";
 import symposium from "./mushroom-cosmos.jpg";
+import portrait from "./sruthi.jpg";
 import workshop from "./workshop.jpg";
 import poster from "./cosmos-poster.png";
 import {
@@ -217,10 +218,16 @@ function App() {
               Wi-Fi. You can check them from your phone or computer.
             </p>
             <div className="grow-results">
-              <div><strong>20%</strong> less energy used by the fan and humidifier</div>
-              <div><strong>80%+</strong> reduction in humidity and CO₂ fluctuations</div>
+              <div>
+                <h3><strong>20%</strong> less energy used</h3>
+                <p>The system calculates how long the fan and humidifier need to run, cutting their combined energy use by one fifth.</p>
+              </div>
+              <div>
+                <h3><strong>80%+</strong> smaller swings in humidity and CO₂</h3>
+                <p>By predicting how much moisture the fan will remove, the system keeps both readings closer to their targets.</p>
+              </div>
             </div>
-            <a href="#about">How we achieved these results</a>
+            <a href="#about">How the system works</a>
           </section>
           <section className="targets">
             <div>
@@ -242,50 +249,58 @@ function App() {
       ) : about ? (
         <main className="story">
           <h1>About Us</h1>
-          <p>
-            I’m Sruthi Manoj, a high school junior in Northern California.
-            I’ve been coding for six years, and I love finding ways to use
-            algorithms and data science to promote sustainability. I advocate
-            for the environment with Silicon Valley Climate Youth Action.
-            Outside of school, I enjoy reading, playing the violin, and going
-            on bike rides with my family.
-          </p>
+          <section>
+            <div>
+              <h2>About Sruthi Manoj</h2>
+              <p>Sruthi is a high school junior in Northern California. She has six years of coding experience and enjoys exploring how algorithms and data science can promote sustainability.</p>
+              <p>She advocates for the environment with Silicon Valley Climate Youth Action. In her free time, she enjoys reading, playing the violin, and biking with her family.</p>
+            </div>
+            <img src={portrait} width="512" height="305" alt="Sruthi Manoj on a rocky coastline" />
+          </section>
+          <section>
+          <div>
           <h2>How the kits began</h2>
           <p>
-            At COSMOS at UC Merced, Nikita Das and I spent two weeks growing
-            blue oyster mushrooms. We ran into a problem. Turning on the fan
-            brought down the CO₂ level, but it also pulled moisture out of the
-            chamber. How could we keep the air fresh without drying out the mushrooms?
+            During the COSMOS program at UC Merced, Sruthi and Nikita Das
+            spent two weeks growing blue oyster mushrooms. They faced a challenge.
+            Running the fan lowered CO₂ levels but also drew moisture out of
+            the chamber. How could they keep the air fresh without drying out the mushrooms?
           </p>
           <p>
-            I developed a feedback control system using a digital twin, a
-            computer model of our growing chamber. It used sensor readings to
+            Sruthi developed a feedback control system using a digital twin, a
+            computer model of the growing chamber. It used sensor readings to
             calculate how long to run the fan, predict how much humidity would
             drop, and decide how long to run the humidifier.
           </p>
           <p>
-            We cut the fan and humidifier’s combined energy use by <strong>20%</strong> and
+            The system cut the fan and humidifier’s combined energy use by <strong>20%</strong> and
             reduced fluctuations in humidity and CO₂ by <strong>more than 80%</strong>.
           </p>
+          </div>
           <figure>
             <img src={symposium} width="1500" height="1125" alt="Presenting the mushroom chamber project at UC Merced COSMOS" />
             <figcaption>
-              We presented our work at the COSMOS symposium on August 1.{" "}
+              Sruthi and Nikita presented their work at the COSMOS symposium on August 1.{" "}
               <a href={poster}>View the full research poster</a>
             </figcaption>
           </figure>
+          </section>
+          <section>
+          <div>
           <h2>From the lab to the classroom</h2>
           <p>
-            I turned our prototype into a mushroom cultivation kit and led
+            Sruthi turned the prototype into a mushroom cultivation kit and led
             workshops for eighth graders. Students wired the circuits themselves.
             With the kit, they can watch the humidity and CO₂ graphs change
             when the fan turns on and see how the two readings are connected.
           </p>
+          <a href="#kits">View kits</a>
+          </div>
           <figure>
             <img src={workshop} width="1600" height="1200" loading="lazy" alt="Students assembling the kit’s circuitry during a workshop" />
-            <figcaption><a href="https://sruthi-maker-portfolio.netlify.app/mushroom">See more workshop photos in my portfolio</a></figcaption>
+            <figcaption><a href="https://sruthi-maker-portfolio.netlify.app/mushroom">See more workshop photos in Sruthi’s portfolio</a></figcaption>
           </figure>
-          <a href="#kits">View kits</a>
+          </section>
         </main>
       ) : (
         <main className="desk">

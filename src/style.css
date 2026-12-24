@@ -1042,29 +1042,69 @@ hr {
   font-size: 26px;
   margin: 0 0 12px;
 }
-.story {
+.intro {
+  max-width: 1000px;
+}
+.intro > p {
   max-width: 700px;
+  margin-inline: auto;
+}
+.story section {
+  display: grid;
+  grid-template-columns: 1.08fr 1fr;
+  align-items: center;
+  gap: 5%;
+  padding: 40px 0;
+  border-top: 1px solid #ccd6ca;
+}
+.story section:nth-of-type(2) figure {
+  grid-area: 1 / 1;
+}
+@media (max-width: 800px) {
+  .story section {
+    grid-template-columns: 1fr;
+    gap: 22px;
+    padding: 28px 0;
+  }
+  .story section:nth-of-type(2) figure {
+    grid-area: auto;
+  }
 }
 .grow-results {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 310px), 1fr));
   gap: 24px;
   margin: 32px auto 24px;
   line-height: 1.5;
   text-wrap: balance;
 }
+.grow-results > div {
+  padding: 28px 22px;
+  background: #f6f8f2;
+  border: 1px solid #b5c7b6;
+  border-radius: 6px;
+}
+.grow-results h3 {
+  font-size: 22px;
+  margin: 0 0 12px;
+  line-height: 1.25;
+}
+.grow-results p {
+  font-size: 16px;
+  line-height: 1.55;
+}
 .grow-results strong {
   display: block;
   color: #10372f;
-  font: 400 48px/1.2 Georgia, serif;
+  font: 400 64px/1.2 Georgia, serif;
   margin-bottom: 6px;
 }
 .story h2 {
-  margin: 36px 0 12px;
+  margin: 0 0 16px;
   font-size: 28px;
 }
 .story figure {
-  margin: 28px 0;
+  margin: 0;
 }
 .story img {
   display: block;
@@ -1082,7 +1122,10 @@ hr {
   text-underline-offset: 3px;
 }
 .story p {
-  margin-bottom: 24px;
+  margin-bottom: 16px;
+}
+.story p:last-child {
+  margin-bottom: 0;
 }
 .entry {
   max-width: 410px;
