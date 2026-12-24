@@ -1063,6 +1063,46 @@ hr {
   padding: 40px 0;
   border-top: 1px solid #ccd6ca;
 }
+.margin-note {
+  background: #eef4ec;
+  padding: 16px 20px;
+  margin: 16px 0;
+  font-size: 16px;
+  line-height: 1.55;
+  border-radius: 6px;
+}
+.mission {
+  background: #eef4ec;
+  padding: clamp(22px, 3vw, 48px);
+  margin-bottom: 24px;
+}
+.mission h2,
+.guide .contact h2 {
+  margin-top: 0;
+}
+.contact textarea {
+  font: inherit;
+  padding: 12px;
+  border: 1px solid #abc1b8;
+  border-radius: 5px;
+  width: 100%;
+}
+.contact {
+  margin-top: 30px;
+  background: #eef4ec;
+}
+.cable {
+  align-self: start;
+}
+.cable > svg {
+  display: block;
+  width: 100%;
+  max-width: 440px;
+  margin: auto;
+}
+.desk .inline-form {
+  margin-bottom: 28px;
+}
 .story section:nth-of-type(2) figure {
   grid-area: 1 / 1;
 }

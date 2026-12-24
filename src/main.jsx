@@ -19,6 +19,11 @@ import {
 import { KitSerial } from "./serial";
 import { parseTelemetry } from "./telemetry";
 import "./style.css";
+import logo from "./optimal.svg";
+const favicon = document.createElement("link");
+favicon.rel = "icon";
+favicon.href = logo;
+document.head.append(favicon);
 
 let token = sessionStorage.getItem("mushroom-token");
 async function api(url, options = {}) {
@@ -139,7 +144,100 @@ function Oyster() {
   );
 }
 function Contact() {
-  return <a href="mailto:manojsruthi10@gmail.com">manojsruthi10@gmail.com</a>;
+  const [state, setState] = useState("");
+  return (
+    <form
+      id="contact"
+      className="panel contact"
+      onSubmit={async (e) => {
+        e.preventDefault();
+        const form = e.currentTarget;
+        setState("Sending…");
+        try {
+          await post("/support", Object.fromEntries(new FormData(form)));
+          form.reset();
+          setState("We received your request. We’ll reply by email.");
+        } catch (err) {
+          setState(err.message);
+        }
+      }}
+    >
+      <h2>Contact us</h2>
+      <p>
+        Need help or a replacement part? Tell us what happened and what the
+        display showed.
+      </p>
+      <Field
+        label="Your email"
+        type="email"
+        name="email"
+        maxLength={254}
+        required
+      />
+      <Field label="How can we help?">
+        <textarea
+          name="message"
+          minLength={5}
+          maxLength={3000}
+          rows={4}
+          required
+        />
+      </Field>
+      <button className="primary" disabled={state === "Sending…"}>
+        Send request
+      </button>
+      <p role="status">{state}</p>
+    </form>
+  );
+}
+function Workbench() {
+  const [data, setData] = useState(null);
+  useEffect(() => {
+    api("/workbench")
+      .then(setData)
+      .catch(() => {});
+  }, []);
+  if (!data) return null;
+  return (
+    <section className="panel">
+      <h2>Developer tools</h2>
+      <details>
+        <summary>Permanent labels and MQTT identifiers</summary>
+        <p>
+          Write the permanent label on each matching kit. New entries in
+          Render’s MQTT_CONFIG_JSON receive a label automatically when the
+          service restarts.
+        </p>
+        <table>
+          <thead>
+            <tr>
+              <th>MQTT identifier</th>
+              <th>Permanent label</th>
+            </tr>
+          </thead>
+          <tbody>
+            {data.labels.map((k) => (
+              <tr key={k.kit_label}>
+                <td>{k.kit_label}</td>
+                <td>{k.label_code}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </details>
+      <details>
+        <summary>Support requests ({data.requests.length})</summary>
+        {data.requests.map((r) => (
+          <article key={r.id}>
+            <hr />
+            <b>{r.created_at} UTC · </b>
+            <a href={"mailto:" + r.email}>{r.email}</a>
+            <p style={{ whiteSpace: "pre-wrap" }}>{r.message}</p>
+          </article>
+        ))}
+      </details>
+    </section>
+  );
 }
 
 function SystemGuide() {
@@ -226,7 +324,9 @@ function SystemGuide() {
             : "The model expects humidity to stay at or above 85%. No extra mist is requested."}
         </div>
       </section>
-      <h2>What does 20% less mean?</h2>
+      <h2 style={{ marginTop: "3rem" }}>
+        What does 20% less energy usage mean?
+      </h2>
       <p>
         The comparison is with the original reactive system, which waited for
         readings to cross a limit before responding. In the COSMOS project, the
@@ -264,12 +364,12 @@ function SetupGuide() {
           <h2>2. Set up Wi-Fi</h2>
           <p>
             Wi-Fi lets you monitor humidity and CO₂ inside the chamber on this
-            website from your phone or computer. Open USB provisioning in Chrome
-            or Edge on a computer. Follow the instructions there to connect your
+            website from your phone or computer. Open USB setup in Chrome or
+            Edge on a computer. Follow the instructions there to connect your
             kit and save your 2.4 GHz Wi-Fi details.
           </p>
           <a className="guide-link" href="#usb">
-            Open USB provisioning →
+            Open USB setup →
           </a>
         </section>
         <section>
@@ -336,7 +436,7 @@ function SetupGuide() {
             off, wait a few seconds and turn it back on. Wait two minutes. If
             the problem continues, briefly press the ESP32 button marked{" "}
             <b>EN</b> or <b>RST</b> (reset) once. Avoid BOOT. If you can’t
-            identify the button, contact Sruthi.
+            identify the button, contact us using the form below.
           </p>
         </section>
         <section>
@@ -377,16 +477,16 @@ function SetupGuide() {
         <summary>The screen works but the website says offline</summary>
         <p>
           Check that the kit is near your 2.4 GHz Wi-Fi network. If the password
-          or network changed, repeat <a href="#usb">USB provisioning</a>. You
-          can keep the same kit label.
+          or network changed, repeat <a href="#usb">USB setup</a>. You can keep
+          the same kit label.
         </p>
       </details>
       <details>
         <summary>A wire is loose or a sensor has stopped working</summary>
         <p>
           Switch off the kit and disconnect power. Leave the wiring and
-          components in place. Send Sruthi a photo of the issue and describe
-          what the screen showed.
+          components in place. Use the form below to tell us what happened and
+          describe what the screen showed.
         </p>
       </details>
       <p>
@@ -394,20 +494,14 @@ function SetupGuide() {
         the buttons described above. Avoid touching or removing other parts of
         the circuit board.
       </p>
-      <div className="setup-guide">
-        <div>
-          <strong>Need help or a replacement part?</strong>
-          <p>
-            Email Sruthi at <Contact />. She can help troubleshoot and arrange
-            replacement components as needed.
-          </p>
-        </div>
-      </div>
+      <Contact />
     </main>
   );
 }
 
 function App() {
+  const [hasKits, setHasKits] = useState(false),
+    [recent, setRecent] = useState("");
   const [user, setUser] = useState(null),
     [loading, setLoading] = useState(!!token),
     [page, setPage] = useState(location.hash || "#home");
@@ -415,6 +509,8 @@ function App() {
     sessionStorage.removeItem("mushroom-token");
     token = null;
     setUser(null);
+    setRecent("");
+    setHasKits(false);
     location.hash = "kits";
   }
   useEffect(() => {
@@ -532,6 +628,10 @@ function App() {
             </div>
           </section>
         </main>
+      ) : page === "#contact" ? (
+        <main className="desk guide">
+          <Contact />
+        </main>
       ) : page === "#setup" ? (
         <SetupGuide />
       ) : page === "#system" ? (
@@ -539,6 +639,24 @@ function App() {
       ) : about ? (
         <main className="story">
           <h1>About Us</h1>
+          <div className="mission">
+            <h2>Our mission</h2>
+            <p>
+              We make mushroom cultivation more accessible to growers, teachers
+              and students. Our kits automate ventilation and humidity control
+              while giving growers a clear view of what happens inside the
+              chamber.
+            </p>
+            <p>
+              We built the kits because one adjustment can create another
+              problem. Fresh air lowers carbon dioxide but also carries moisture
+              away. By anticipating that trade-off, the kit helps growers
+              maintain steadier conditions with fewer manual adjustments. In the
+              classroom, students can see those changes in real time and explore
+              how biology and engineering work together.
+            </p>
+            <a href="#system">How the system works</a>
+          </div>
           <section>
             <div>
               <h2>About Sruthi Manoj</h2>
@@ -553,7 +671,7 @@ function App() {
                 violin, and biking with her family.
               </p>
               <p>
-                Contact Sruthi at <Contact />.
+                <a href="#contact">Contact us</a>
               </p>
             </div>
             <img
@@ -648,12 +766,14 @@ function App() {
                 >
                   My kits
                 </a>
-                <a
-                  href="#usb"
-                  aria-current={page === "#usb" ? "page" : undefined}
-                >
-                  USB provisioning
-                </a>
+                {(hasKits || page === "#usb") && (
+                  <a
+                    href="#usb"
+                    aria-current={page === "#usb" ? "page" : undefined}
+                  >
+                    USB setup
+                  </a>
+                )}
                 <a
                   href="#account"
                   aria-current={page === "#account" ? "page" : undefined}
@@ -663,11 +783,11 @@ function App() {
                 <span>{user.email}</span>
               </nav>
               {page === "#usb" ? (
-                <Provision />
+                <Provision recent={recent} setHasKits={setHasKits} />
               ) : page === "#account" ? (
                 <Account logout={logout} />
               ) : (
-                <MyKits />
+                <MyKits setHasKits={setHasKits} setRecent={setRecent} />
               )}
             </>
           )}
@@ -811,13 +931,26 @@ function Account({ logout }) {
           Change password
         </button>
       </form>
+      <Workbench />
     </>
   );
 }
 
-function MyKits() {
+function MarginNote() {
+  return (
+    <div className="margin-note">
+      <strong>Leave room for the kit to respond.</strong> Choose limits within
+      the range for your variety and growth stage. If CO₂ must stay below 1,000
+      ppm, a trigger of 800 ppm gives the fan a 200 ppm margin. For humidity,
+      choose a trigger slightly above the lowest acceptable level, within the
+      recommended range. The kit uses the values you enter.
+    </div>
+  );
+}
+function MyKits({ setHasKits, setRecent }) {
   const [kits, setKits] = useState([]),
-    [unused, setUnused] = useState([]),
+    [ready, setReady] = useState(false),
+    [registered, setRegistered] = useState(""),
     [error, setError] = useState(""),
     [create, setCreate] = useState(false),
     [selected, setSelected] = useState(""),
@@ -825,9 +958,10 @@ function MyKits() {
     [released, setReleased] = useState(null);
   async function refresh() {
     try {
-      const [k, u] = await Promise.all([api("/kits"), api("/unused")]);
+      const k = await api("/kits");
       setKits(k);
-      setUnused(u);
+      setHasKits(k.length > 0);
+      setReady(true);
       setSelected((old) => (k.some((x) => x.kit_label === old) ? old : ""));
     } catch (e) {
       setError(e.message);
@@ -842,7 +976,7 @@ function MyKits() {
     if (
       !window.confirm(
         "Remove " +
-          k.kit_label +
+          k.label_code +
           " from this account? Anyone with its permanent label can register it. This does not erase the device’s Wi-Fi settings.",
       )
     )
@@ -852,6 +986,8 @@ function MyKits() {
     try {
       await api("/kits/" + k.kit_label, { method: "DELETE" });
       setReleased(k);
+      setRegistered("");
+      setRecent("");
       setSelected("");
       await refresh();
     } catch (e) {
@@ -863,118 +999,117 @@ function MyKits() {
   return (
     <>
       <Heading
-        title="My kits"
-        description="Select a kit to see its live readings and graphs."
+        title={kits.length ? "My kits" : "Register a kit"}
+        description={
+          kits.length
+            ? "Select a kit to see its live readings and graphs."
+            : "Enter the permanent label printed on your kit to get started."
+        }
       >
-        <button className="primary" onClick={() => setCreate(!create)}>
-          {create ? "Cancel" : "Register a kit"}
-        </button>
+        {kits.length > 0 && (
+          <button
+            className="primary"
+            onClick={() => {
+              setRegistered("");
+              setCreate(!create);
+            }}
+          >
+            {create ? "Cancel" : "Register a kit"}
+          </button>
+        )}
       </Heading>
-      <div className="setup-guide">
-        <div>
-          <strong>Setting up a kit?</strong>
-          <p>
-            First register the label on your kit. Then use USB provisioning on a
-            computer to connect it to Wi-Fi.
-          </p>
+      {registered && (
+        <div className="setup-guide" role="status">
+          <strong>
+            Kit {registered} is registered. Next, connect it to Wi-Fi on a
+            computer.
+          </strong>
+          <a href="#usb">Continue to USB setup →</a>
         </div>
-        <a href="#usb">Go to USB provisioning →</a>
-      </div>
+      )}{" "}
       <Alert message={error} />
       {released && (
         <p role="status" className="success">
-          Removed {released.kit_label}. Keep its label{" "}
-          <strong>{released.label_code}</strong> for the next registration.{" "}
+          Kit removed. Keep the label <strong>{released.label_code}</strong> for
+          the next registration.{" "}
           <button onClick={() => setReleased(null)}>Dismiss</button>
         </p>
       )}
-      {unused.length > 0 && (
-        <details className="panel">
-          <summary>Labels for new kits ({unused.length})</summary>
+      {ready && (create || !kits.length) && (
+        <>
           <p>
-            Write each permanent label on the matching kit. Use it to register
-            the kit on your own account or give it to the person who will use
-            it.
+            The defaults of 800 ppm CO₂ and 85% humidity are for pink oyster
+            mushrooms. Entering another variety doesn’t change these values
+            automatically.
           </p>
-          {unused.map((k) => (
-            <p key={k.kit_label}>
-              {k.kit_label} · <strong>{k.label_code}</strong>
-            </p>
-          ))}
-        </details>
-      )}
-      {create && (
-        <form
-          className="panel inline-form"
-          onSubmit={async (e) => {
-            e.preventDefault();
-            setBusy(true);
-            setError("");
-            try {
-              const b = Object.fromEntries(new FormData(e.currentTarget));
-              await post("/kits", {
-                ...b,
-                co2_threshold: Number(b.co2_threshold),
-                humidity_threshold: Number(b.humidity_threshold),
-              });
-              setReleased(null);
-              setCreate(false);
-              await refresh();
-            } catch (e) {
-              setError(e.message);
-            } finally {
-              setBusy(false);
-            }
-          }}
-        >
-          <Field
-            label="Kit label (4 letters or numbers)"
-            name="kit_label"
-            placeholder="e.g. K7M2"
-            autoCapitalize="characters"
-            pattern="[A-Za-z0-9]{4}|([A-Fa-f0-9]{4}-?){3}[A-Fa-f0-9]{4}"
-            title="Enter four letters or numbers. Older printed labels also work."
-            required
-          />
-          <Field
-            label="CO₂ maximum (ppm)"
-            type="number"
-            name="co2_threshold"
-            min={250}
-            max={10000}
-            defaultValue={800}
-            required
-          />
-          <Field
-            label="Humidity minimum (%)"
-            type="number"
-            step="0.1"
-            name="humidity_threshold"
-            min={1}
-            max={100}
-            defaultValue={85}
-            required
-          />
-          <button className="primary" disabled={busy}>
-            Register
-          </button>
-        </form>
-      )}
-      <div className="section-title">
-        <h2>
-          Your kits <span className="count">{kits.length}</span>
-        </h2>
-        <span className="muted">Pink oyster · Pleurotus djamor</span>
-      </div>
-      {!kits.length ? (
-        <div className="panel empty">
-          <h3>No kits registered</h3>
-          <p>
-            Select “Register a kit” above and enter the four characters on your
-            kit. Older printed labels also work.
-          </p>
-        </div>
-      ) : (
+          <MarginNote />{" "}
+          <form
+            className="panel inline-form"
+            onSubmit={async (e) => {
+              e.preventDefault();
+              setBusy(true);
+              setError("");
+              try {
+                const b = Object.fromEntries(new FormData(e.currentTarget));
+                const result = await post("/kits", {
+                  ...b,
+                  co2_threshold: Number(b.co2_threshold),
+                  humidity_threshold: Number(b.humidity_threshold),
+                });
+                setRegistered(result.label_code);
+                setRecent(result.label_code);
+                setReleased(null);
+                setCreate(false);
+                await refresh();
+              } catch (e) {
+                setError(e.message);
+              } finally {
+                setBusy(false);
+              }
+            }}
+          >
+            <Field
+              label="Kit label (4 letters or numbers)"
+              name="kit_label"
+              placeholder="e.g. K7M2"
+              autoCapitalize="characters"
+              pattern="[A-Za-z0-9]{4}|([A-Fa-f0-9]{4}-?){3}[A-Fa-f0-9]{4}"
+              title="Enter four letters or numbers. Older printed labels also work."
+              required
+            />
+            <Field
+              label="Mushroom type"
+              name="mushroom_type"
+              placeholder="e.g. Shiitake"
+              maxLength={80}
+              required
+            />
+            <Field
+              label="CO₂ maximum (ppm)"
+              type="number"
+              name="co2_threshold"
+              min={250}
+              max={10000}
+              defaultValue={800}
+              required
+            />
+            <Field
+              label="Humidity minimum (%)"
+              type="number"
+              step="0.1"
+              name="humidity_threshold"
+              min={1}
+              max={100}
+              defaultValue={85}
+              required
+            />
+            <button className="primary" disabled={busy}>
+              Register
+            </button>
+          </form>
+        </>
+      )}{" "}
+      {kits.length > 0 && (
         <div className="fleet-grid">
           {kits.map((k) => (
             <article key={k.id}>
@@ -985,10 +1120,12 @@ function MyKits() {
                 }
               />
               <p>
-                Permanent label <strong>{k.label_code}</strong>
+                <a href="#usb" onClick={() => setRecent(k.label_code)}>
+                  Set up Wi-Fi
+                </a>
               </p>
               <button disabled={busy} onClick={() => remove(k)}>
-                Remove {k.kit_label}
+                Remove {k.label_code}
               </button>
             </article>
           ))}
@@ -999,7 +1136,11 @@ function MyKits() {
           <button className="text-button" onClick={() => setSelected("")}>
             Close kit details ×
           </button>
-          <Monitor key={selected} label={selected} />
+          <Monitor
+            key={selected}
+            label={selected}
+            display={kits.find((k) => k.kit_label === selected)?.label_code}
+          />
         </section>
       )}
     </>
@@ -1128,8 +1269,8 @@ function FleetCard({ kit, onClick }) {
           {status}
         </span>
       </div>
-      <h3>{kit.kit_label}</h3>
-      <p>Pink oyster mushroom kit</p>
+      <h3>Kit {kit.label_code}</h3>
+      <p>{kit.mushroom_type || "Mushroom kit"}</p>
       <div className="mini-metrics">
         <div>
           <strong>{data?.co2 ?? "—"}</strong>
@@ -1150,12 +1291,12 @@ function FleetCard({ kit, onClick }) {
     </button>
   );
 }
-function Monitor({ label }) {
+function Monitor({ label, display }) {
   const { data, history, status, error } = useTelemetry(label);
   return (
     <>
       <div className="section-title">
-        <h2>{label}</h2>
+        <h2>Kit {display}</h2>
         <span className={"badge " + (status === "Optimal" ? "green" : "amber")}>
           {status}
         </span>
@@ -1270,7 +1411,7 @@ function Metric({ title, value, unit, threshold, warning, note }) {
     </div>
   );
 }
-function Provision() {
+function Provision({ recent, setHasKits }) {
   const [kits, setKits] = useState([]),
     [kit, setKit] = useState(""),
     [co2, setCo2] = useState(800),
@@ -1284,7 +1425,11 @@ function Provision() {
     api("/kits")
       .then((k) => {
         setKits(k);
-        setKit(k.length === 1 ? k[0].kit_label : "");
+        setHasKits(k.length > 0);
+        setKit(
+          k.find((x) => x.label_code === recent)?.kit_label ||
+            (k.length === 1 ? k[0].kit_label : ""),
+        );
       })
       .catch((e) => setError(e.message));
     return () => {
@@ -1349,7 +1494,7 @@ function Provision() {
     <>
       <Heading
         eyebrow="KIT SETUP"
-        title="USB provisioning"
+        title="USB setup"
         description={
           <span className="usb-intro">
             <strong>
@@ -1361,23 +1506,6 @@ function Provision() {
           </span>
         }
       />
-      <p>
-        <a href="#setup">Setup &amp; Help — see the power and reset buttons</a>
-      </p>
-      <div className="power-note">
-        <strong>TURN OFF the kit before plugging in USB.</strong>
-        <p>
-          Disconnect the kit’s regular power supply. Use only USB power during
-          setup to protect the kit and your computer. Unplug USB before
-          restoring regular power.
-        </p>
-      </div>
-      {!kits.length && !error && (
-        <p>
-          Don’t see a kit? Register its label in <a href="#kits">My kits</a>{" "}
-          first.
-        </p>
-      )}
       <div className="provision-grid">
         <section className="panel">
           <div className="section-title">
@@ -1388,12 +1516,28 @@ function Provision() {
               {connected ? "Connected" : "Disconnected"}
             </span>
           </div>
+          <div className="power-note">
+            <strong>Turn off the kit before connecting USB.</strong>
+            <p>
+              Unplug the adapter from the wall. Leave the cord attached to the
+              board. Use only USB power during setup.
+            </p>
+          </div>
+          {!kits.length && !error && (
+            <p>
+              <a href="#kits">Register a kit</a> before connecting.
+            </p>
+          )}
           <p>
-            Open this page in Chrome or Edge on a computer. With the kit’s
-            regular power disconnected, plug it into the computer using a USB
-            data cable. Select “Connect via USB”, choose the kit’s port, then
-            select “Connect”.
+            Use a USB data cable. Plug the USB-C end into the small port on the
+            ESP32 board, then plug the other end into a USB-C or USB-A port on
+            your computer.
           </p>
+          <p>
+            Close Arduino IDE and any other apps using the kit’s USB port. In
+            Chrome or Edge, select “Connect via USB”, choose the kit’s port and
+            select “Connect”.
+          </p>{" "}
           <button
             disabled={busy || (!connected && !kits.length)}
             onClick={
@@ -1413,8 +1557,9 @@ function Provision() {
           </h2>
           <p>
             Match the label below to the kit you plugged in. Enter your 2.4 GHz
-            Wi-Fi details and keep the default limits unless you want to change
-            them. Select “Save settings to kit” and wait for confirmation.
+            Wi-Fi details and check the CO₂ maximum and humidity minimum for
+            your mushroom variety. Select “Save settings to kit” and wait for
+            confirmation.
           </p>
           <Alert message={error} />
           {message && (
@@ -1422,6 +1567,7 @@ function Provision() {
               {message}
             </p>
           )}
+          <MarginNote />
           <form onSubmit={configure}>
             <Field label="Registered kit label">
               <select
@@ -1433,7 +1579,7 @@ function Provision() {
                 <option value="">Select a kit</option>
                 {kits.map((k) => (
                   <option key={k.id} value={k.kit_label}>
-                    {k.label_code} · {k.kit_label}
+                    {k.label_code} {k.mushroom_type}
                   </option>
                 ))}
               </select>
@@ -1489,25 +1635,88 @@ function Provision() {
             see live readings.
           </p>
         </section>
-        <section className="grow-note">
-          <span className="eyebrow">DEFAULT THRESHOLDS</span>
-          <h2>Pink oyster settings</h2>
+        <aside className="panel cable">
+          <h2>Which port do I use?</h2>
+          <div className="board-view">
+            <img
+              src={kitPhoto}
+              alt="Small USB-C socket between the two buttons on the black ESP32 board"
+            />
+            <svg aria-hidden="true" viewBox="0 0 1000 650">
+              <rect
+                x="215"
+                y="16"
+                width="284"
+                height="78"
+                rx="12"
+                fill="#10372f"
+              />
+              <text
+                x="357"
+                y="70"
+                fill="white"
+                fontSize="45"
+                textAnchor="middle"
+              >
+                USB-C
+              </text>
+              <path
+                d="M357 94V200 M333 174L357 200L381 174"
+                stroke="white"
+                strokeWidth="22"
+                fill="none"
+              />
+              <path
+                d="M357 94V200 M333 174L357 200L381 174"
+                stroke="#ae370b"
+                strokeWidth="11"
+                fill="none"
+              />
+            </svg>
+          </div>
           <p>
-            Pink oyster mushrooms thrive with fresh air and consistent humidity.
+            Use the small socket shown above. The larger rectangular socket on
+            the power board is not for setup.
           </p>
-          <div>
-            <strong>
-              800 <small>ppm</small>
-            </strong>
-            <span>Maximum carbon dioxide</span>
-          </div>
-          <div>
-            <strong>
-              85 <small>%</small>
-            </strong>
-            <span>Minimum relative humidity</span>
-          </div>
-        </section>
+          <svg
+            viewBox="0 0 420 155"
+            role="img"
+            aria-label="USB-C to USB-C or USB-C to USB-A data cable"
+          >
+            <g fill="none" stroke="#244f3f" strokeWidth="7">
+              <path d="M88 40H320M88 114H320" />
+            </g>
+            <g fill="#dfeae1" stroke="#244f3f" strokeWidth="3">
+              {[40, 114].map((y) => (
+                <g key={y}>
+                  <rect x="12" y={y - 10} width="43" height="20" rx="9" />
+                  <rect x="44" y={y - 19} width="60" height="38" rx="9" />
+                  <rect
+                    x="362"
+                    y={y - (y === 40 ? 10 : 15)}
+                    width="44"
+                    height={y === 40 ? 20 : 30}
+                    rx={y === 40 ? 9 : 1}
+                  />
+                  <rect x="310" y={y - 19} width="60" height="38" rx="9" />
+                </g>
+              ))}
+            </g>
+            <g fill="#10372f" fontSize="17" textAnchor="middle">
+              <text x="210" y="29">
+                USB-C to USB-C
+              </text>
+              <text x="210" y="102">
+                USB-C to USB-A
+              </text>
+            </g>
+          </svg>
+          <p>
+            Choose the end that fits your computer. A charging-only cable won’t
+            work.
+          </p>
+          <a href="#setup">Setup &amp; Help</a>
+        </aside>{" "}
       </div>
     </>
   );
