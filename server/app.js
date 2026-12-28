@@ -74,6 +74,7 @@ export function createApp({
         "INSERT OR IGNORE INTO kits(kit_label,registered_by,humidity_threshold) VALUES(?,?,85)",
       ).run(kit, original.id);
   }
+  db.exec("UPDATE kits SET humidity_threshold=85 WHERE humidity_threshold<>85");
   // Keep already printed labels valid, including for released kits.
   db.exec("BEGIN IMMEDIATE");
   try {
