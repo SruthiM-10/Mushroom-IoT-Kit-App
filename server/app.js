@@ -11,10 +11,7 @@ import { randomBytes } from "node:crypto";
 import { attachStreams } from "./classes.js";
 
 const label = z.string().regex(/^[A-Za-z0-9_-]{1,48}$/);
-const thresholds = {
-  co2_threshold: z.number().int().min(250).max(10000).default(800),
-  humidity_threshold: z.number().min(1).max(100).default(85),
-};
+
 const publicUser = (u) => ({
   id: u.id,
   name: u.name,
@@ -42,7 +39,7 @@ export function createApp({
   const db = new DatabaseSync(databasePath);
   db.exec(`PRAGMA foreign_keys=ON; PRAGMA journal_mode=WAL;
     CREATE TABLE IF NOT EXISTS users (id INTEGER PRIMARY KEY, name TEXT NOT NULL, email TEXT UNIQUE NOT NULL, password_hash TEXT NOT NULL, role TEXT NOT NULL CHECK(role IN ('admin','student')), is_approved INTEGER NOT NULL DEFAULT 0, assigned_kit_label TEXT REFERENCES kits(kit_label), token_version INTEGER NOT NULL DEFAULT 0);
-    CREATE TABLE IF NOT EXISTS kits (id INTEGER PRIMARY KEY, kit_label TEXT UNIQUE NOT NULL, registered_by INTEGER NOT NULL REFERENCES users(id), co2_threshold INTEGER NOT NULL DEFAULT 800, humidity_threshold REAL NOT NULL DEFAULT 85, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP);`);
+    CREATE TABLE IF NOT EXISTS kits (id INTEGER PRIMARY KEY, kit_label TEXT UNIQUE NOT NULL, registered_by INTEGER NOT NULL REFERENCES users(id), co2_threshold INTEGER NOT NULL DEFAULT 800, humidity_threshold REAL NOT NULL DEFAULT 80, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP);`);
   if (!db.prepare("SELECT id FROM users WHERE role='admin'").get())
     db.prepare(
       "INSERT INTO users(name,email,password_hash,role,is_approved) VALUES(?,?,?,'admin',1)",
@@ -77,6 +74,9 @@ export function createApp({
         "INSERT OR IGNORE INTO kits(kit_label,registered_by) VALUES(?,?)",
       ).run(kit, original.id);
   }
+  db.exec(
+    "UPDATE kits SET co2_threshold=800, humidity_threshold=80 WHERE co2_threshold<>800 OR humidity_threshold<>80",
+  );
   // Keep already printed labels valid, including for released kits.
   db.exec("BEGIN IMMEDIATE");
   try {
@@ -266,7 +266,6 @@ export function createApp({
         .object({
           kit_label: label,
           mushroom_type: z.string().trim().min(1).max(80).optional(),
-          ...thresholds,
         })
         .parse(req.body);
       const raw = b.kit_label.toUpperCase().replaceAll("-", "");
@@ -275,14 +274,7 @@ export function createApp({
         .prepare(
           "UPDATE kits SET owner_id=?,mushroom_type=?,co2_threshold=?,humidity_threshold=? WHERE (label_code=? OR legacy_code=?) AND owner_id IS NULL RETURNING kit_label,label_code",
         )
-        .get(
-          req.user.id,
-          b.mushroom_type || "",
-          b.co2_threshold,
-          b.humidity_threshold,
-          code,
-          code,
-        );
+        .get(req.user.id, b.mushroom_type || "", 800, 80, code, code);
       if (!kit)
         return res.status(409).json({
           error:
