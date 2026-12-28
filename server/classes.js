@@ -88,12 +88,8 @@ export function attachStreams(
           co2: d.co2,
           humidity: d.humidity,
           co2_threshold: d.co2_threshold,
-          humidity_threshold: req.kit.humidity_threshold,
-          device_humidity_threshold: d.humidity_threshold,
-          status:
-            d.co2 > d.co2_threshold || d.humidity < req.kit.humidity_threshold
-              ? "WARNING"
-              : "OPTIMAL",
+          humidity_threshold: d.humidity_threshold,
+          status: d.status,
           mock: d.mock === true,
         });
       });
