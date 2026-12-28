@@ -131,7 +131,7 @@ test("existing labels survive migration, reassignment and restart", async () => 
     const read = () =>
       state.db
         .prepare(
-          "SELECT label_code,owner_id,co2_threshold FROM kits ORDER BY kit_label",
+          "SELECT label_code,owner_id,co2_threshold,humidity_threshold FROM kits ORDER BY kit_label",
         )
         .all();
     const before = read();
@@ -145,11 +145,18 @@ test("existing labels survive migration, reassignment and restart", async () => 
     await request(state.app)
       .post("/api/kits")
       .set("Authorization", "Bearer " + login.body.token)
-      .send({ kit_label: "1234abcd5678efab", co2_threshold: 950 })
+      .send({
+        kit_label: "1234abcd5678efab",
+        co2_threshold: 950,
+        humidity_threshold: 97,
+      })
       .expect(201);
+    assert.equal(read()[0].co2_threshold, 800);
+    assert.equal(read()[0].humidity_threshold, 80);
     state.db.close();
     state = createApp(config);
-    assert.equal(read()[0].co2_threshold, 950);
+    assert.equal(read()[0].co2_threshold, 800);
+    assert.equal(read()[0].humidity_threshold, 80);
     assert.deepEqual(
       read().map((k) => k.label_code),
       before.map((k) => k.label_code),
