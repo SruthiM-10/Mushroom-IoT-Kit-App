@@ -270,18 +270,18 @@ function SystemGuide() {
         <section>
           <h2>2. Plan each air change</h2>
           <p>
-            When CO₂ climbs above your limit, the kit checks whether outside air
-            can help. It estimates how long the fan should run and predicts how
-            much moisture will escape before the fan stops.
+            When CO₂ climbs above the 800 ppm limit, the kit checks whether
+            outside air can help. It estimates how long the fan should run and
+            predicts how much moisture will escape before the fan stops.
           </p>
         </section>
         <section>
           <h2>3. Balance the moisture</h2>
           <p>
-            If the forecast dips below your humidity target, the kit calculates
-            how much mist to add. It keeps checking the actual humidity and can
-            stop misting early. You can follow the readings without switching
-            either device on and off yourself.
+            If the forecast dips below 80%, the kit calculates how much mist to
+            add. It keeps checking the actual humidity and can stop misting
+            early. You can follow the readings without switching either device
+            on and off yourself.
           </p>
         </section>
       </div>
@@ -295,7 +295,7 @@ function SystemGuide() {
           </p>
           {[
             ["Inside CO₂", co2, setCo2, 850, 1800, 50, "ppm"],
-            ["Relative humidity", humidity, setHumidity, 85, 95, 1, "%"],
+            ["Relative humidity", humidity, setHumidity, 80, 95, 1, "%"],
             ["CO₂ rise with fan off", rate, setRate, 0, 5, 0.5, "ppm/s"],
           ].map(([name, value, update, min, max, step, unit]) => (
             <label key={name}>
@@ -319,9 +319,9 @@ function SystemGuide() {
           Estimated fan time<strong>{seconds.toFixed(1)} seconds</strong>
           Predicted humidity after ventilation alone
           <strong>{predicted.toFixed(2)}%</strong>
-          {predicted < 85
-            ? "The model predicts a drop below 85%, so the controller requests mist."
-            : "The model expects humidity to stay at or above 85%. No extra mist is requested."}
+          {predicted < 80
+            ? "The model predicts a drop below 80%, so the controller requests mist."
+            : "The model expects humidity to stay at or above 80%. No extra mist is requested."}
         </div>
       </section>
       <h2 style={{ marginTop: "3rem" }}>
@@ -356,8 +356,8 @@ function SetupGuide() {
           <h2>1. Register your kit</h2>
           <p>
             Open <a href="#kits">My kits</a>, sign in and select{" "}
-            <b>Register a kit</b>. Enter the label on your kit and choose your
-            sensor limits. Already registered? Go to step 2.
+            <b>Register a kit</b>. Enter the kit label and mushroom type.
+            Already registered? Go to step 2.
           </p>
         </section>
         <section>
@@ -368,6 +368,11 @@ function SetupGuide() {
             Edge on a computer. Use a USB data cable to connect the ESP32
             microcontroller on your kit and save your 2.4 GHz Wi-Fi details.
           </p>
+          <p>
+            <b>Changed your Wi-Fi?</b> If you switch networks or change the
+            network name or password, reconnect the USB cable and repeat Wi-Fi
+            setup. Keep the same kit label.
+          </p>
           <a className="guide-link" href="#usb">
             Open Wi-Fi setup →
           </a>
@@ -375,8 +380,34 @@ function SetupGuide() {
         <section>
           <h2>3. Start the kit</h2>
           <p>
-            After the save confirmation, unplug the cable. Plug the adapter into
-            the wall and press the white power button shown below.
+            After saving, gently hold the ESP32 down by its edges and pull the
+            USB plug straight out. Check the water and fan below before
+            connecting wall power.
+          </p>
+        </section>
+      </div>
+      <h2>Before starting or refilling</h2>
+      <p>
+        <strong>Unplug the wall adapter and disconnect USB.</strong> Wait for
+        the fan to stop. Keep fingers away from the blades and avoid touching
+        the wiring or other electronics.
+      </p>
+      <div className="board-help">
+        <section>
+          <h3>Fill the humidifier cup</h3>
+          <p>
+            Use a separate cup to pour water slowly into the humidifier cup.
+            Stop just below the bottom edge of the tape that holds the
+            humidifier in place. Keep the tape and electronics dry.
+          </p>
+        </section>
+        <section>
+          <h3>Check the fan</h3>
+          <p>
+            The fan should be centered over the opening. If it has slipped,
+            gently lift the frame back into place and reapply the tape if
+            needed. Keep tape clear of the blades. If the fan won’t stay in
+            place, leave the kit unplugged and contact us.
           </p>
         </section>
       </div>
@@ -426,9 +457,17 @@ function SetupGuide() {
             </figcaption>
           </figure>
           <p>
-            <b>To switch the kit on or off,</b> press the white button beside
-            the power cord. You can also turn it off by unplugging the adapter
-            at the wall. Leave the round plug in place.
+            <b>Use the wall outlet for everyday power.</b> With dry hands, plug
+            the adapter into the outlet. If the green light stays off, press the
+            white button beside the power cord once. Leave that button on and
+            use the outlet switch or unplug the adapter at the wall to turn the
+            kit off. Leave the round plug attached to the board.
+          </p>
+          <p>
+            If pressing the button shifts the power module, disconnect both wall
+            power and USB first. With dry hands, gently press the module
+            straight down by its edges until it sits upright in both sockets. If
+            the pins look bent or the module resists, stop and contact us.
           </p>
           <p>
             <b>If the display shows strange characters,</b> switch the power
@@ -454,7 +493,7 @@ function SetupGuide() {
           </figure>
           <p>
             <b>H is relative humidity.</b> The top line shows 84.42%. That’s
-            just below the default minimum of 85%.
+            above the minimum of 80%.
           </p>
           <p>
             <b>CO₂ is carbon dioxide.</b> The bottom line shows 1,080 parts per
@@ -614,15 +653,15 @@ function App() {
             <div>
               <h3>Carbon dioxide</h3>
               <p>
-                The default upper limit is 800 ppm. A rise above your limit can
-                signal a need for more fresh air.
+                The upper limit is 800 ppm. A rise above it can signal a need
+                for more fresh air.
               </p>
             </div>
             <div>
               <h3>Relative humidity</h3>
               <p>
-                The default minimum is 85%. The dashboard flags readings below
-                your target so you can check the chamber.
+                The minimum is 80%. The dashboard flags readings below your
+                target so you can check the chamber.
               </p>
             </div>
           </section>
@@ -686,10 +725,11 @@ function App() {
               <h2>How the kits began</h2>
               <p>
                 During the COSMOS program at UC Merced, Sruthi and Nikita Das
-                spent two weeks growing blue oyster mushrooms. They faced a
-                challenge. Running the fan lowered CO₂ levels but also drew
-                moisture out of the chamber. How could they keep the air fresh
-                without drying out the mushrooms?
+                spent two weeks growing blue oyster mushrooms under the
+                mentorship of Dr. Stark. They faced a challenge. Running the fan
+                lowered CO₂ levels but also drew moisture out of the chamber.
+                How could they keep the air fresh without drying out the
+                mushrooms?
               </p>
               <p>
                 Sruthi developed a feedback control system using a digital twin,
@@ -936,17 +976,6 @@ function Account({ logout }) {
   );
 }
 
-function MarginNote() {
-  return (
-    <div className="margin-note">
-      <strong>Leave room for the kit to respond.</strong> Choose limits within
-      the range for your variety and growth stage. If CO₂ must stay below 1,000
-      ppm, a trigger of 800 ppm gives the fan a 200 ppm margin. For humidity,
-      choose a trigger slightly above the lowest acceptable level, within the
-      recommended range. The kit uses the values you enter.
-    </div>
-  );
-}
 function MyKits({ setHasKits, setRecent }) {
   const [kits, setKits] = useState([]),
     [ready, setReady] = useState(false),
@@ -1038,11 +1067,10 @@ function MyKits({ setHasKits, setRecent }) {
       {ready && (create || !kits.length) && (
         <>
           <p>
-            The defaults of 800 ppm CO₂ and 85% humidity are for pink oyster
-            mushrooms. Entering another variety doesn’t change these values
-            automatically.
+            All kits use a CO₂ limit of 800 ppm and a humidity minimum of 80%.
+            Wi-Fi setup saves these settings to your kit.
           </p>
-          <MarginNote />{" "}
+
           <form
             className="panel inline-form"
             onSubmit={async (e) => {
@@ -1051,11 +1079,8 @@ function MyKits({ setHasKits, setRecent }) {
               setError("");
               try {
                 const b = Object.fromEntries(new FormData(e.currentTarget));
-                const result = await post("/kits", {
-                  ...b,
-                  co2_threshold: Number(b.co2_threshold),
-                  humidity_threshold: Number(b.humidity_threshold),
-                });
+                const result = await post("/kits", b);
+
                 setRegistered(result.label_code);
                 setRecent(result.label_code);
                 setReleased(null);
@@ -1084,25 +1109,7 @@ function MyKits({ setHasKits, setRecent }) {
               maxLength={80}
               required
             />
-            <Field
-              label="CO₂ maximum (ppm)"
-              type="number"
-              name="co2_threshold"
-              min={250}
-              max={10000}
-              defaultValue={800}
-              required
-            />
-            <Field
-              label="Humidity minimum (%)"
-              type="number"
-              step="0.1"
-              name="humidity_threshold"
-              min={1}
-              max={100}
-              defaultValue={85}
-              required
-            />
+
             <button className="primary" disabled={busy}>
               Register
             </button>
@@ -1414,8 +1421,7 @@ function Metric({ title, value, unit, threshold, warning, note }) {
 function Provision({ recent, setHasKits }) {
   const [kits, setKits] = useState([]),
     [kit, setKit] = useState(""),
-    [co2, setCo2] = useState(800),
-    [humidity, setHumidity] = useState(85),
+    [showPassword, setShowPassword] = useState(false),
     [connected, setConnected] = useState(false),
     [busy, setBusy] = useState(false),
     [saved, setSaved] = useState(false),
@@ -1446,19 +1452,16 @@ function Provision({ recent, setHasKits }) {
       serial.current?.close();
     };
   }, []);
-  useEffect(() => {
-    const k = kits.find((k) => k.kit_label === kit);
-    if (k) {
-      setCo2(k.co2_threshold);
-      setHumidity(k.humidity_threshold);
-    }
-  }, [kit, kits]);
+
   async function connect() {
     setBusy(true);
     setError("");
     try {
       await serial.current?.close();
-      serial.current = new KitSerial(() => setConnected(false));
+      serial.current = new KitSerial(() => {
+        setConnected(false);
+        setShowPassword(false);
+      });
       await serial.current.connect();
       setConnected(true);
     } catch (e) {
@@ -1484,8 +1487,8 @@ function Provision({ recent, setHasKits }) {
           ssid: b.ssid,
           pass: b.pass,
           label: kit,
-          co2: Number(co2),
-          humidity: Number(humidity),
+          co2: 800,
+          humidity: 80,
         },
         "CONFIG_SAVED",
       );
@@ -1511,7 +1514,9 @@ function Provision({ recent, setHasKits }) {
             </strong>{" "}
             Your Wi-Fi details and sensor limits are saved directly on the kit.
             After setup, the kit sends humidity and CO₂ readings over Wi-Fi so
-            you can check them on this website from your phone or computer.
+            you can check them on this website from your phone or computer. If
+            your Wi-Fi network, name or password changes, repeat Wi-Fi setup
+            over USB. You do not need to register again.
           </span>
         }
       />
@@ -1531,11 +1536,9 @@ function Provision({ recent, setHasKits }) {
           <h2 ref={titleRef} tabIndex={-1}>
             <span className="step">{step}</span>{" "}
             {
-              [
-                "Connect your kit",
-                "Save Wi-Fi and sensor limits",
-                "Check your readings",
-              ][step - 1]
+              ["Connect your kit", "Save Wi-Fi details", "Check your readings"][
+                step - 1
+              ]
             }
           </h2>
           <Alert message={error} />
@@ -1575,11 +1578,11 @@ function Provision({ recent, setHasKits }) {
               </p>
               <p>
                 Match the label below to the kit you plugged in. Enter your 2.4
-                GHz Wi-Fi details and check the CO₂ maximum and humidity minimum
-                for your mushroom variety. Select “Save settings to kit” and
-                wait for confirmation.
+                GHz Wi-Fi details. Select “Save settings to kit” and wait for
+                confirmation. This also sets the CO₂ limit to 800 ppm and the
+                humidity minimum to 80%.
               </p>
-              <MarginNote />
+
               <form onSubmit={configure}>
                 <Field label="Registered kit label">
                   <select
@@ -1603,34 +1606,60 @@ function Provision({ recent, setHasKits }) {
                   required
                   autoComplete="off"
                 />
-                <Field
-                  label="Wi-Fi password"
-                  name="pass"
-                  type="password"
-                  maxLength={63}
-                  autoComplete="off"
-                />
-                <div className="form-row">
-                  <Field
-                    label="CO₂ maximum (ppm)"
-                    type="number"
-                    min={250}
-                    max={10000}
-                    value={co2}
-                    onChange={(e) => setCo2(e.target.value)}
-                    required
-                  />
-                  <Field
-                    label="Humidity minimum (%)"
-                    type="number"
-                    min={1}
-                    max={100}
-                    step="0.1"
-                    value={humidity}
-                    onChange={(e) => setHumidity(e.target.value)}
-                    required
-                  />
+                <div className="field">
+                  <label htmlFor="wifi-pass">Wi-Fi password</label>
+                  <div style={{ position: "relative" }}>
+                    <input
+                      id="wifi-pass"
+                      style={{ width: "100%", paddingRight: 52 }}
+                      name="pass"
+                      type={showPassword ? "text" : "password"}
+                      maxLength={63}
+                      autoComplete="off"
+                      autoCapitalize="none"
+                      spellCheck={false}
+                    />
+                    <button
+                      type="button"
+                      style={{
+                        position: "absolute",
+                        right: 2,
+                        top: "50%",
+                        transform: "translateY(-50%)",
+                        background: "transparent",
+                        color: "#164638",
+                        border: "none",
+                        width: 44,
+                        height: 40,
+                        padding: 0,
+                        display: "grid",
+                        placeItems: "center",
+                      }}
+                      aria-label={
+                        showPassword
+                          ? "Hide Wi-Fi password"
+                          : "Show Wi-Fi password"
+                      }
+                      onClick={() => setShowPassword((v) => !v)}
+                    >
+                      <svg
+                        width="23"
+                        height="23"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="1.8"
+                        strokeLinecap="round"
+                        aria-hidden="true"
+                      >
+                        <path d="M2 12Q12 -3 22 12Q12 27 2 12Z" />
+                        <circle cx="12" cy="12" r="3" />
+                        {showPassword && <path d="M3 3L21 21" />}
+                      </svg>
+                    </button>
+                  </div>
                 </div>
+
                 <button
                   className="primary"
                   disabled={!connected || !kit || busy}
@@ -1660,8 +1689,10 @@ function Provision({ recent, setHasKits }) {
                 Settings saved to the kit.
               </p>
               <p>
-                Unplug the USB cable. Reconnect the regular power supply, turn
-                the kit on, and wait 1–2 minutes for the display to show
+                Gently hold the ESP32 down by its edges. Grip the USB plug and
+                pull it straight out without tugging the cable. Follow the{" "}
+                <a href="#setup">water and fan checks</a>, then plug the adapter
+                into the wall. Wait 1–2 minutes for the display to show
                 readings. The fan and humidifier start as needed. Open{" "}
                 <a href="#kits">My kits</a> to see live readings.
               </p>
