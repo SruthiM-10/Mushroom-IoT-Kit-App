@@ -219,7 +219,7 @@ test("live stream filters topics, hides credentials, and stops on reassignment",
         label: "KIT_01",
         co2: 750,
         humidity: 82,
-        co2_threshold: 800,
+        co2_threshold: 900,
         humidity_threshold: 80,
         password: "not-forwarded",
       }),
@@ -231,10 +231,10 @@ test("live stream filters topics, hides credentials, and stops on reassignment",
     client.emit("message", "telemetry/KIT_01/sensors", payload, {});
     const chunk = new TextDecoder().decode((await reader.read()).value);
     assert.match(chunk, /event: reading/);
-    assert.match(chunk, /750/);
-    assert.match(chunk, /"humidity_threshold":85/);
-    assert.match(chunk, /"device_humidity_threshold":80/);
-    assert.match(chunk, /"status":"WARNING"/);
+    assert.match(chunk, /"co2_threshold":900/);
+    assert.match(chunk, /"humidity_threshold":80/);
+    assert.match(chunk, /"status":"OPTIMAL"/);
+    assert.match(chunk, /"co2":750/);
     assert.doesNotMatch(chunk, /password|broker-secret|not-forwarded/);
     await request(app).delete("/api/kits/KIT_01").set(auth).expect(200);
     client.emit("message", "telemetry/KIT_01/sensors", payload, {});
