@@ -1309,6 +1309,16 @@ function Monitor({ label, display }) {
         </span>
       </div>
       <Alert message={error} />
+      {data?.device_humidity_threshold != null &&
+        data.device_humidity_threshold !== data.humidity_threshold && (
+          <p className="power-note" role="status">
+            The dashboard checks humidity against {data.humidity_threshold}%.
+            The kit reports a minimum of {data.device_humidity_threshold}%.
+            After saving Wi-Fi settings, disconnect USB and wall power until the
+            lights go out. Then reconnect wall power only. If the minimum still
+            differs after two minutes, <a href="#contact">contact us</a>.
+          </p>
+        )}
       <div className="monitor-metrics">
         <Metric
           title="Carbon dioxide"
@@ -1686,11 +1696,13 @@ function Provision({ recent, setHasKits }) {
           {step === 3 && (
             <>
               <p className="success" role="status">
-                Settings saved to the kit.
+                Settings saved. Restart the kit to apply the 85% humidity
+                minimum.
               </p>
               <p>
                 Gently hold the ESP32 down by its edges. Grip the USB plug and
-                pull it straight out without tugging the cable. Follow the{" "}
+                pull it straight out without tugging the cable. Wait until the
+                lights go out. Follow the{" "}
                 <a href="#setup">water and fan checks</a>, then plug the adapter
                 into the wall. Wait 1–2 minutes for the display to show
                 readings. The fan and humidifier start as needed. Open{" "}
