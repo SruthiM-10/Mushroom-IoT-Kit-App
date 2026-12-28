@@ -653,15 +653,15 @@ function App() {
             <div>
               <h3>Carbon dioxide</h3>
               <p>
-                The kit targets 800 ppm. The dashboard shows 700–900 ppm as in
-                range.
+                The dashboard uses the kit’s reported CO₂ target, with a range
+                of ±100 ppm. For an 800 ppm target, that’s 700–900 ppm.
               </p>
             </div>
             <div>
               <h3>Relative humidity</h3>
               <p>
-                The humidifier uses an 85% minimum. The dashboard shows 80–90%
-                humidity as in range.
+                The dashboard uses the kit’s reported humidity target, with a
+                range of ±5 percentage points. For an 85% target, that’s 80–90%.
               </p>
             </div>
           </section>
@@ -1318,16 +1318,7 @@ function Monitor({ label, display }) {
         </span>
       </div>
       <Alert message={error} />
-      {data?.device_humidity_threshold != null &&
-        data.device_humidity_threshold !== data.humidity_threshold && (
-          <p className="power-note" role="status">
-            The dashboard humidity target is {data.humidity_threshold}%. The kit
-            reports a minimum of {data.device_humidity_threshold}%. After saving
-            Wi-Fi settings, disconnect USB and wall power until the lights go
-            out. Then reconnect wall power only. If the minimum still differs
-            after two minutes, <a href="#contact">contact us</a>.
-          </p>
-        )}
+
       <div className="monitor-metrics">
         <Metric
           title="Carbon dioxide"
