@@ -278,7 +278,7 @@ function SystemGuide() {
         <section>
           <h2>3. Balance the moisture</h2>
           <p>
-            If the forecast dips below 80%, the kit calculates how much mist to
+            If the forecast dips below 85%, the kit calculates how much mist to
             add. It keeps checking the actual humidity and can stop misting
             early. You can follow the readings without switching either device
             on and off yourself.
@@ -319,9 +319,9 @@ function SystemGuide() {
           Estimated fan time<strong>{seconds.toFixed(1)} seconds</strong>
           Predicted humidity after ventilation alone
           <strong>{predicted.toFixed(2)}%</strong>
-          {predicted < 80
-            ? "The model predicts a drop below 80%, so the controller requests mist."
-            : "The model expects humidity to stay at or above 80%. No extra mist is requested."}
+          {predicted < 85
+            ? "The model predicts a drop below 85%, so the controller requests mist."
+            : "The model expects humidity to stay at or above 85%. No extra mist is requested."}
         </div>
       </section>
       <h2 style={{ marginTop: "3rem" }}>
@@ -493,7 +493,7 @@ function SetupGuide() {
           </figure>
           <p>
             <b>H is relative humidity.</b> The top line shows 84.42%. That’s
-            above the minimum of 80%.
+            just below the minimum of 85%.
           </p>
           <p>
             <b>CO₂ is carbon dioxide.</b> The bottom line shows 1,080 parts per
@@ -660,7 +660,7 @@ function App() {
             <div>
               <h3>Relative humidity</h3>
               <p>
-                The minimum is 80%. The dashboard flags readings below your
+                The minimum is 85%. The dashboard flags readings below your
                 target so you can check the chamber.
               </p>
             </div>
@@ -1067,7 +1067,7 @@ function MyKits({ setHasKits, setRecent }) {
       {ready && (create || !kits.length) && (
         <>
           <p>
-            All kits use a CO₂ limit of 800 ppm and a humidity minimum of 80%.
+            All kits use a CO₂ limit of 800 ppm and a humidity minimum of 85%.
             Wi-Fi setup saves these settings to your kit.
           </p>
 
@@ -1488,7 +1488,7 @@ function Provision({ recent, setHasKits }) {
           pass: b.pass,
           label: kit,
           co2: 800,
-          humidity: 80,
+          humidity: 85,
         },
         "CONFIG_SAVED",
       );
@@ -1580,7 +1580,7 @@ function Provision({ recent, setHasKits }) {
                 Match the label below to the kit you plugged in. Enter your 2.4
                 GHz Wi-Fi details. Select “Save settings to kit” and wait for
                 confirmation. This also sets the CO₂ limit to 800 ppm and the
-                humidity minimum to 80%.
+                humidity minimum to 85%.
               </p>
 
               <form onSubmit={configure}>
