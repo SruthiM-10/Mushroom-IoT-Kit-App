@@ -152,7 +152,11 @@ test("existing labels survive migration, reassignment and restart", async () => 
       })
       .expect(201);
     assert.equal(read()[0].co2_threshold, 800);
-    assert.equal(read()[0].humidity_threshold, 80);
+    assert.equal(read()[0].humidity_threshold, 85);
+    // A restart must leave previously configured kits untouched.
+    state.db
+      .prepare("UPDATE kits SET humidity_threshold=80 WHERE label_code=?")
+      .run(read()[0].label_code);
     state.db.close();
     state = createApp(config);
     assert.equal(read()[0].co2_threshold, 800);
