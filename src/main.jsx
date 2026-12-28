@@ -653,15 +653,15 @@ function App() {
             <div>
               <h3>Carbon dioxide</h3>
               <p>
-                The upper limit is 800 ppm. A rise above it can signal a need
-                for more fresh air.
+                The kit targets 800 ppm. The dashboard shows 700–900 ppm as in
+                range.
               </p>
             </div>
             <div>
               <h3>Relative humidity</h3>
               <p>
-                The minimum is 85%. The dashboard flags readings below your
-                target so you can check the chamber.
+                The humidifier uses an 85% minimum. The dashboard shows 80–90%
+                humidity as in range.
               </p>
             </div>
           </section>
@@ -1252,10 +1252,17 @@ function useTelemetry(label) {
           ? "Awaiting telemetry"
           : now - data.receivedAt > 20000
             ? "Offline"
-            : data.status === "WARNING"
-              ? "Needs attention"
-              : "Optimal",
+            : dashboardStatus(data),
   };
+}
+function inRange(value, target, margin) {
+  return Number.isFinite(value) && Math.abs(value - target) <= margin;
+}
+function dashboardStatus(d) {
+  return inRange(d.co2, d.co2_threshold, 100) &&
+    inRange(d.humidity, d.humidity_threshold, 5)
+    ? "In range"
+    : "Out of range";
 }
 function FleetCard({ kit, onClick }) {
   const { data, status } = useTelemetry(kit.kit_label);
@@ -1266,9 +1273,9 @@ function FleetCard({ kit, onClick }) {
         <span
           className={
             "badge " +
-            (status === "Optimal"
+            (status === "In range"
               ? "green"
-              : status === "Needs attention"
+              : status === "Out of range"
                 ? "amber"
                 : "")
           }
@@ -1304,7 +1311,9 @@ function Monitor({ label, display }) {
     <>
       <div className="section-title">
         <h2>Kit {display}</h2>
-        <span className={"badge " + (status === "Optimal" ? "green" : "amber")}>
+        <span
+          className={"badge " + (status === "In range" ? "green" : "amber")}
+        >
           {status}
         </span>
       </div>
@@ -1312,11 +1321,11 @@ function Monitor({ label, display }) {
       {data?.device_humidity_threshold != null &&
         data.device_humidity_threshold !== data.humidity_threshold && (
           <p className="power-note" role="status">
-            The dashboard checks humidity against {data.humidity_threshold}%.
-            The kit reports a minimum of {data.device_humidity_threshold}%.
-            After saving Wi-Fi settings, disconnect USB and wall power until the
-            lights go out. Then reconnect wall power only. If the minimum still
-            differs after two minutes, <a href="#contact">contact us</a>.
+            The dashboard humidity target is {data.humidity_threshold}%. The kit
+            reports a minimum of {data.device_humidity_threshold}%. After saving
+            Wi-Fi settings, disconnect USB and wall power until the lights go
+            out. Then reconnect wall power only. If the minimum still differs
+            after two minutes, <a href="#contact">contact us</a>.
           </p>
         )}
       <div className="monitor-metrics">
@@ -1325,16 +1334,14 @@ function Monitor({ label, display }) {
           value={data?.co2}
           unit="ppm"
           threshold={data?.co2_threshold}
-          warning={data && data.co2 > data.co2_threshold}
-          note="Maximum"
+          margin={100}
         />
         <Metric
           title="Relative humidity"
           value={data?.humidity}
           unit="%"
           threshold={data?.humidity_threshold}
-          warning={data && data.humidity < data.humidity_threshold}
-          note="Minimum"
+          margin={5}
         />
       </div>
       {data?.mock && (
@@ -1408,7 +1415,8 @@ function Monitor({ label, display }) {
     </>
   );
 }
-function Metric({ title, value, unit, threshold, warning, note }) {
+function Metric({ title, value, unit, threshold, margin }) {
+  const warning = threshold != null && !inRange(value, threshold, margin);
   return (
     <div className={"metric panel " + (warning ? "warning" : "")}>
       <span>{title}</span>
@@ -1417,12 +1425,21 @@ function Metric({ title, value, unit, threshold, warning, note }) {
       </strong>
       <p>
         {threshold
-          ? `${note} target: ${threshold} ${unit}`
+          ? "Target " +
+            threshold +
+            " " +
+            unit +
+            " · In range from " +
+            (threshold - margin) +
+            " to " +
+            (threshold + margin) +
+            " " +
+            unit
           : "Waiting for sensor thresholds"}
       </p>
       {warning && (
         <span role="status" className="warning-label">
-          ⚠ Outside target range
+          ⚠ Out of range
         </span>
       )}
     </div>
